@@ -31,14 +31,11 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CameraAlt
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Explore
-import androidx.compose.material.icons.rounded.LocationCity
-import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
@@ -84,6 +81,7 @@ import com.example.ui.theme.IslamicGeometricPatternCanvas
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
 import com.example.ui.theme.LocalLiquidGlassPalette
+import com.example.ui.theme.MihrabChamferShape
 import com.example.ui.theme.SanctuaryEmerald
 import com.example.ui.theme.withTabularNums
 import kotlinx.coroutines.launch
@@ -257,7 +255,7 @@ fun QiblaAndLocationDialogContent(
                 selected = !arModeEnabled,
                 onClick = { arModeEnabled = false },
                 label = appLanguage.pick("البوصلة", "Compass", "Kompas"),
-                icon = Icons.Rounded.Explore
+                icon = MihrabIcons.QiblaCompass
             )
             if (arQiblaEnabled) {
                 LiquidGlassPill(
@@ -273,7 +271,7 @@ fun QiblaAndLocationDialogContent(
                         }
                     },
                     label = appLanguage.pick("الواقع المعزز AR", "AR Camera", "AR Kamera"),
-                    icon = Icons.Rounded.CameraAlt,
+                    icon = MihrabIcons.ArCameraSight,
                     modifier = Modifier.testTag("ar_qibla_toggle")
                 )
             }
@@ -281,7 +279,7 @@ fun QiblaAndLocationDialogContent(
 
         if (arModeEnabled && arQiblaEnabled) {
             Surface(
-                shape = RoundedCornerShape(26.dp),
+                shape = MihrabChamferShape(16.dp),
                 border = BorderStroke(
                     width = if (isAligned) 2.dp else 1.dp,
                     color = if (isAligned) glass.accentGold else glass.glassBorder
@@ -302,7 +300,7 @@ fun QiblaAndLocationDialogContent(
                             Surface(
                                 color = if (isAligned) SanctuaryEmerald.copy(alpha = 0.9f) else Color(0xA6081411),
                                 border = BorderStroke(1.dp, if (isAligned) glass.accentGold else Color.White.copy(alpha = 0.25f)),
-                                shape = CircleShape
+                                shape = CutCornerShape(10.dp)
                             ) {
                                 Text(
                                     text = if (isAligned) {
@@ -327,7 +325,7 @@ fun QiblaAndLocationDialogContent(
                             Box(
                                 modifier = Modifier
                                     .size(98.dp)
-                                    .clip(CircleShape)
+                                    .clip(CutCornerShape(22.dp))
                                     .background(if (isAligned) glass.accentGold.copy(alpha = 0.30f) else Color(0x44000000)),
                                 contentAlignment = Alignment.Center
                             ) {
@@ -506,7 +504,7 @@ fun QiblaAndLocationDialogContent(
             if (isLocating) {
                 CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
             } else {
-                Icon(Icons.Rounded.MyLocation, null, modifier = Modifier.size(18.dp))
+                Icon(MihrabIcons.PinLocation, null, modifier = Modifier.size(18.dp))
             }
             Spacer(modifier = Modifier.width(8.dp))
             Text(
@@ -532,7 +530,7 @@ fun QiblaAndLocationDialogContent(
                 LiquidGlassPill(
                     selected = currentCity == preset.name,
                     onClick = { onSelectCity(preset) },
-                    icon = Icons.Rounded.LocationCity,
+                    icon = MihrabIcons.CityDome,
                     label = if (isArabicUi) preset.nameAr else preset.name
                 )
             }

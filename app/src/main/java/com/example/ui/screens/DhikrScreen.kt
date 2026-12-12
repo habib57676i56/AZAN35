@@ -44,21 +44,18 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.EditNote
-import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
-import androidx.compose.material.icons.rounded.Stars
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -115,11 +112,13 @@ import com.example.domain.IslamicLibraryData
 import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.BurnishedGold
+import com.example.ui.theme.IconMedallion
 import com.example.ui.theme.IslamicGeometricPatternCanvas
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
 import com.example.ui.theme.LocalLiquidGlassPalette
 import com.example.ui.theme.LuminousMintEmerald
+import com.example.ui.theme.MihrabChamferShape
 import com.example.ui.theme.SacredEaseOutExpo
 import com.example.ui.theme.withTabularNums
 import com.example.ui.viewmodel.MihrabViewModel
@@ -180,8 +179,8 @@ fun DhikrScreen(
     val topTabs = listOf(
         Triple(strings.morningEveningAdhkar, MihrabIcons.iconForAdhkarCategory("MORNING"), 0),
         Triple(strings.digitalTasbih, MihrabIcons.TasbihBeads, 1),
-        Triple(strings.namesOfAllah, Icons.Rounded.Stars, 2),
-        Triple("${strings.duaJournal} & ${strings.communityDuaWall}", Icons.Rounded.EditNote, 3)
+        Triple(strings.namesOfAllah, MihrabIcons.NamesOfAllah99, 2),
+        Triple("${strings.duaJournal} & ${strings.communityDuaWall}", MihrabIcons.DuaHands, 3)
     )
 
     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
@@ -382,7 +381,7 @@ fun DhikrScreen(
                                         adhkarQuery = ""
                                         selectedCategory = cat
                                     },
-                                    icon = if (catDone) Icons.Rounded.CheckCircle else MihrabIcons.iconForAdhkarCategory(cat.id),
+                                    icon = if (catDone) MihrabIcons.DhikrCheckSeal else MihrabIcons.iconForAdhkarCategory(cat.id),
                                     label = cat.titleFor(appLanguage),
                                     activeColor = if (catDone) LuminousMintEmerald else MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.testTag("adhkar_cat_${cat.id}")
@@ -716,8 +715,8 @@ private fun TasbihSection(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(MihrabIcons.TasbihBeads, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconMedallion(icon = MihrabIcons.TasbihBeads, tint = MaterialTheme.colorScheme.primary)
                         Text(strings.digitalTasbih, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     }
                     LiquidGlassPill(
@@ -757,14 +756,15 @@ private fun TasbihSection(
                 val primaryCol = MaterialTheme.colorScheme.primary
                 val trackCol = glass.glassBorder
 
-                // Centerpiece Luminous Interactive Glass & Gold Tasbih Orb
+                // Centerpiece Luminous Interactive Glass & Gold Tasbih Orb with Orbiting Beads
                 Box(
-                    modifier = Modifier.size(242.dp),
+                    modifier = Modifier.size(246.dp),
                     contentAlignment = Alignment.Center
                 ) {
-                    // Expanding radial pulse halo triggered on tap
+                    // Expanding radial pulse halo + 12 Tasbih bead markers orbiting the dial
                     Canvas(modifier = Modifier.fillMaxSize()) {
                         val rippleVal = rippleProgress.value
+                        val center = Offset(size.width / 2f, size.height / 2f)
                         if (rippleVal < 0.99f) {
                             val radius = (size.minDimension * 0.38f) + (size.minDimension * 0.14f * rippleVal)
                             drawCircle(
@@ -773,11 +773,25 @@ private fun TasbihSection(
                                 style = Stroke(width = (1f - rippleVal) * 8f)
                             )
                         }
+                        // 12 tactile Tasbih bead studs around outer ring
+                        val beadOrbit = size.minDimension * 0.468f
+                        val activeBeads = ((cycleProgress * 12f).toInt()).coerceIn(0, 12)
+                        for (b in 0 until 12) {
+                            val angleRad = Math.toRadians((b * 30.0) - 90.0)
+                            val bx = center.x + (kotlin.math.cos(angleRad) * beadOrbit).toFloat()
+                            val by = center.y + (kotlin.math.sin(angleRad) * beadOrbit).toFloat()
+                            val isLit = b < activeBeads || (b == 0 && localCount > 0)
+                            drawCircle(
+                                color = if (isLit) BurnishedGold else glass.glassBorder.copy(alpha = 0.55f),
+                                radius = if (b == 0) 4.2.dp.toPx() else 2.8.dp.toPx(),
+                                center = Offset(bx, by)
+                            )
+                        }
                         // Outer soft ambient halo
                         drawCircle(
                             brush = Brush.radialGradient(
                                 colors = listOf(primaryCol.copy(alpha = 0.16f), Color.Transparent),
-                                center = Offset(size.width / 2f, size.height / 2f),
+                                center = center,
                                 radius = size.minDimension * 0.5f
                             )
                         )
@@ -1028,7 +1042,7 @@ private fun NamesOfAllahSection(appLanguage: AppLanguage, useArabicDigits: Boole
             LiquidGlassPill(
                 selected = quizMode,
                 onClick = { quizMode = !quizMode; quizFeedback = null },
-                icon = Icons.Rounded.Stars,
+                icon = MihrabIcons.NamesOfAllah99,
                 label = if (quizMode) appLanguage.pick("عرض القائمة", "Browse List", "Ro'yxat")
                 else appLanguage.pick("اختبار", "Flashcard Quiz", "Viktorina")
             )
@@ -1222,7 +1236,7 @@ private fun JournalAndDuaWallSection(
                                 Text("${entry.entryType} • ${entry.title}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
                                 IconButton(onClick = { viewModel.toggleJournalAnswered(entry) }) {
                                     Icon(
-                                        Icons.Rounded.CheckCircle,
+                                        MihrabIcons.DhikrCheckSeal,
                                         contentDescription = appLanguage.pick("تمت الاستجابة", "Mark answered", "Ijobat bo'ldi"),
                                         tint = if (entry.answered) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline
                                     )
@@ -1336,7 +1350,7 @@ private fun JournalAndDuaWallSection(
                                 LiquidGlassPill(
                                     selected = false,
                                     onClick = { viewModel.sayAmeen(post.id) },
-                                    icon = Icons.Rounded.Favorite,
+                                    icon = MihrabIcons.DuaHands,
                                     label = "${strings.ameen} (${formatNumerals(post.ameenCount.toString(), useArabicDigits)})"
                                 )
                             }

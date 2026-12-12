@@ -3,6 +3,7 @@ package com.example.ui.theme
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
@@ -215,10 +216,10 @@ private val SepiaLightScheme = EmeraldLightScheme.copy(
 )
 
 val MihrabShapes = Shapes(
-    small = RoundedCornerShape(14.dp),
-    medium = RoundedCornerShape(20.dp),
-    large = RoundedCornerShape(26.dp),
-    extraLarge = RoundedCornerShape(32.dp)
+    small = CutCornerShape(8.dp),
+    medium = CutCornerShape(13.dp),
+    large = CutCornerShape(16.dp),
+    extraLarge = CutCornerShape(20.dp)
 )
 
 @Composable

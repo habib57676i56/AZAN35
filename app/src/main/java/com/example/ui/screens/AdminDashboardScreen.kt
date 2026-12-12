@@ -219,7 +219,7 @@ fun AdminDashboardScreen(
         strings.adminTabAdhan to MihrabIcons.BroadcastBanner,
         strings.adminTabAiControl to MihrabIcons.AiSpark,
         strings.adminTabOperations to MihrabIcons.FeatureFlags,
-        appLanguage.pick("الفيديوهات", "Videos", "Videolar") to Icons.Rounded.OndemandVideo
+        appLanguage.pick("الفيديوهات", "Videos", "Videolar") to MihrabIcons.IslamicVideos
     )
 
     SacredAmbientCanvas {
@@ -963,7 +963,7 @@ private fun AppOperationsTab(
         item {
             LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Icon(Icons.Rounded.SupportAgent, null, tint = MaterialTheme.colorScheme.primary)
+                    Icon(MihrabIcons.SupportCrescent, null, tint = MaterialTheme.colorScheme.primary)
                     Text(
                         appLanguage.pick(
                             "بيانات التواصل مع الدعم وقسم «عن أسامة»",
@@ -1125,7 +1125,7 @@ private fun AppOperationsTab(
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                     Button(onClick = onExportBackup, shape = RoundedCornerShape(16.dp), modifier = Modifier.weight(1f)) {
-                        Icon(Icons.Rounded.Download, null, modifier = Modifier.size(18.dp))
+                        Icon(MihrabIcons.ExportVault, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(strings.adminExportBackup)
                     }

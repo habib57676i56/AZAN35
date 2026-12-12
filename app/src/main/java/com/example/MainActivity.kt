@@ -32,12 +32,12 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.NotificationsOff
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -122,6 +122,8 @@ import com.example.ui.theme.BurnishedGold
 import com.example.ui.theme.FloatingLiquidGlassDock
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LocalLiquidGlassPalette
+import com.example.ui.theme.MihrabCartoucheShape
+import com.example.ui.theme.MihrabChamferShape
 import com.example.ui.theme.MihrabTheme
 import com.example.ui.theme.MihrabThemePreset
 import com.example.ui.theme.SacredAmbientCanvas
@@ -765,17 +767,17 @@ private fun AuthenticatedMihrabShell(
                                                     horizontalArrangement = Arrangement.spacedBy(10.dp)
                                                 ) {
                                                     Surface(
-                                                        shape = CircleShape,
+                                                        shape = CutCornerShape(9.dp),
                                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                                                        border = BorderStroke(1.dp, glass.accentGold.copy(alpha = 0.45f)),
-                                                        modifier = Modifier.size(38.dp)
+                                                        border = BorderStroke(1.1.dp, glass.accentGold.copy(alpha = 0.58f)),
+                                                        modifier = Modifier.size(40.dp)
                                                     ) {
                                                         Box(contentAlignment = Alignment.Center) {
                                                             Icon(
                                                                 imageVector = MihrabIcons.MihrabArch,
                                                                 contentDescription = null,
                                                                 tint = MaterialTheme.colorScheme.primary,
-                                                                modifier = Modifier.size(20.dp)
+                                                                modifier = Modifier.size(22.dp)
                                                             )
                                                         }
                                                     }
@@ -794,9 +796,9 @@ private fun AuthenticatedMihrabShell(
                                                             adminSubTabNonce += 1
                                                             showAdminDashboard = true
                                                         },
-                                                        shape = CircleShape,
-                                                        color = BurnishedGold.copy(alpha = 0.14f),
-                                                        border = BorderStroke(1.dp, BurnishedGold.copy(alpha = 0.5f)),
+                                                        shape = CutCornerShape(10.dp),
+                                                        color = BurnishedGold.copy(alpha = 0.16f),
+                                                        border = BorderStroke(1.dp, BurnishedGold.copy(alpha = 0.58f)),
                                                         modifier = Modifier
                                                             .padding(end = 8.dp)
                                                             .size(40.dp)
@@ -860,7 +862,7 @@ private fun AuthenticatedMihrabShell(
                                     ) {
                                         ringingAdhan?.let { activeAdhan ->
                                             LiquidGlassCard(
-                                                shape = RoundedCornerShape(20.dp),
+                                                shape = MihrabChamferShape(14.dp),
                                                 containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.92f),
                                                 borderColor = BurnishedGold,
                                                 contentPadding = 12.dp,
@@ -910,16 +912,16 @@ private fun AuthenticatedMihrabShell(
                                                     Surface(
                                                         onClick = { AdhanRuntimeController.stopAdhan(context) },
                                                         color = MaterialTheme.colorScheme.error,
-                                                        shape = CircleShape,
+                                                        shape = MihrabCartoucheShape(9.dp),
                                                         modifier = Modifier.testTag("stop_ringing_adhan_button")
                                                     ) {
                                                         Row(
                                                             modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
                                                             verticalAlignment = Alignment.CenterVertically,
-                                                            horizontalArrangement = Arrangement.spacedBy(4.dp)
+                                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
                                                         ) {
                                                             Icon(
-                                                                imageVector = Icons.Rounded.NotificationsOff,
+                                                                imageVector = MihrabIcons.AdhanMuted,
                                                                 contentDescription = null,
                                                                 tint = MaterialTheme.colorScheme.onError,
                                                                 modifier = Modifier.size(16.dp)

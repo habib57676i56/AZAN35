@@ -44,6 +44,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -55,17 +56,12 @@ import androidx.compose.material.icons.rounded.AirplanemodeActive
 import androidx.compose.material.icons.rounded.AudioFile
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.Explore
 import androidx.compose.material.icons.rounded.Mosque
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.NotificationsActive
-import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
@@ -77,8 +73,6 @@ import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.VolumeUp
-import androidx.compose.material.icons.rounded.VolunteerActivism
-import androidx.compose.material.icons.rounded.WbSunny
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
@@ -156,12 +150,16 @@ import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.AmiriQuranFontFamily
 import com.example.ui.theme.BurnishedGold
+import com.example.ui.theme.IconMedallion
 import com.example.ui.theme.IslamicGeometricPatternCanvas
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
 import com.example.ui.theme.LocalLiquidGlassPalette
 import com.example.ui.theme.LuminousMintEmerald
+import com.example.ui.theme.MihrabCartoucheShape
+import com.example.ui.theme.MihrabChamferShape
 import com.example.ui.theme.SkyMoodPeriod
+import com.example.ui.theme.rememberMihrabArchShape
 import com.example.ui.theme.skyMoodGradient
 import com.example.ui.theme.withTabularNums
 import com.example.ui.viewmodel.MihrabViewModel
@@ -434,14 +432,15 @@ fun PrayerScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 28.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // 1. Sacred Dynamic Sky-Mood Prayer Hero Card with Live Countdown Ring
+            // 1. Sacred Dynamic Sky-Mood Prayer Hero Card with Mihrab Arch Silhouette
             item {
                 val skyColors = skyMoodGradient(skyMood)
                 val goldCol = glass.accentGold
+                val heroArchShape = rememberMihrabArchShape(archRise = 18.dp, bottomCut = 18.dp)
                 LiquidGlassCard(
-                    shape = RoundedCornerShape(30.dp),
+                    shape = heroArchShape,
                     contentPadding = 0.dp,
-                    borderColor = goldCol.copy(alpha = 0.36f),
+                    borderColor = goldCol.copy(alpha = 0.45f),
                     elevation = 10.dp,
                     modifier = Modifier.fillMaxWidth()
                 ) {
@@ -535,8 +534,8 @@ fun PrayerScreen(
                                 Surface(
                                     onClick = { requestGpsDetection() },
                                     color = Color.White.copy(alpha = 0.16f),
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
-                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, goldCol.copy(alpha = 0.42f)),
+                                    shape = MihrabCartoucheShape(9.dp),
                                     modifier = Modifier.testTag("hero_gps_locate_button")
                                 ) {
                                     Row(
@@ -550,7 +549,7 @@ fun PrayerScreen(
                                                 color = Color(0xFFF6D98E)
                                             )
                                         } else {
-                                            Icon(Icons.Rounded.MyLocation, null, tint = Color(0xFFF6D98E), modifier = Modifier.size(15.dp))
+                                            Icon(MihrabIcons.PinLocation, null, tint = Color(0xFFF6D98E), modifier = Modifier.size(15.dp))
                                         }
                                         Spacer(Modifier.width(4.dp))
                                         Text(
@@ -568,8 +567,8 @@ fun PrayerScreen(
                                         showQiblaSheet = true
                                     },
                                     color = Color.White.copy(alpha = 0.16f),
-                                    border = BorderStroke(1.dp, Color.White.copy(alpha = 0.28f)),
-                                    shape = CircleShape,
+                                    border = BorderStroke(1.dp, goldCol.copy(alpha = 0.42f)),
+                                    shape = MihrabCartoucheShape(9.dp),
                                     modifier = Modifier.testTag("open_qibla_chip")
                                 ) {
                                     Row(
@@ -644,7 +643,8 @@ fun PrayerScreen(
                                 ) {
                                     Surface(
                                         color = Color.White.copy(alpha = 0.14f),
-                                        shape = CircleShape
+                                        shape = MihrabCartoucheShape(8.dp),
+                                        border = BorderStroke(0.8.dp, Color(0xFFF6D98E).copy(alpha = 0.35f))
                                     ) {
                                         Text(
                                             text = strings.nextPrayer,
@@ -687,16 +687,19 @@ fun PrayerScreen(
                                 HeroTimePill(
                                     label = schedule.imsak.nameFor(appLanguage),
                                     value = formatPrayerTimeForUi(schedule.imsak.formattedTime, appLanguage, useArabicDigits),
+                                    icon = MihrabIcons.PrayerDawn,
                                     modifier = Modifier.weight(1f)
                                 )
                                 HeroTimePill(
                                     label = schedule.sunrise.nameFor(appLanguage),
                                     value = formatPrayerTimeForUi(schedule.sunrise.formattedTime, appLanguage, useArabicDigits),
+                                    icon = MihrabIcons.PrayerZenith,
                                     modifier = Modifier.weight(1f)
                                 )
                                 HeroTimePill(
                                     label = appLanguage.pick("القيام ⅓", "Qiyam ⅓", "Tahajjud ⅓"),
                                     value = formatPrayerTimeForUi(schedule.lastThirdQiyam, appLanguage, useArabicDigits),
+                                    icon = MihrabIcons.WhiteDaysMoon,
                                     highlight = true,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -730,13 +733,13 @@ fun PrayerScreen(
                 }
                 LiquidGlassCard(
                     onClick = { onOpenHijri() },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = MihrabChamferShape(14.dp),
                     containerColor = if (whiteDays.isTodayWhiteDay) {
                         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.72f)
                     } else {
                         glass.glassFillStrong
                     },
-                    borderColor = glass.accentGold.copy(alpha = 0.45f),
+                    borderColor = glass.accentGold.copy(alpha = 0.48f),
                     contentPadding = 14.dp,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -752,10 +755,11 @@ fun PrayerScreen(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(
-                                imageVector = Icons.Rounded.NightsStay,
-                                contentDescription = null,
-                                tint = glass.accentGold
+                            IconMedallion(
+                                icon = MihrabIcons.WhiteDaysMoon,
+                                tint = glass.accentGold,
+                                size = 38.dp,
+                                iconSize = 20.dp
                             )
                             Column {
                                 Text(
@@ -776,8 +780,8 @@ fun PrayerScreen(
                         }
                         Surface(
                             color = glass.accentGold.copy(alpha = 0.16f),
-                            border = BorderStroke(1.dp, glass.accentGold.copy(alpha = 0.45f)),
-                            shape = CircleShape
+                            border = BorderStroke(1.dp, glass.accentGold.copy(alpha = 0.48f)),
+                            shape = MihrabCartoucheShape(9.dp)
                         ) {
                             Text(
                                 text = formatNumerals(whiteStatusBadge, useArabicDigits),
@@ -924,7 +928,7 @@ fun PrayerScreen(
                 }
             }
 
-            // 2. Quick-Action Liquid Glass Pills
+            // 2. Quick-Action Cartouche Plaques with Distinct Semantic Color Badges
             item {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -937,20 +941,22 @@ fun PrayerScreen(
                                 FeatureUsageTracker.recordUsage(context, SmartFeatureId.MUSHAF)
                                 onOpenMushaf()
                             },
-                            icon = MihrabIcons.Guides,
+                            icon = MihrabIcons.NavQuranFilled,
                             label = appLanguage.pick(
                                 "متابعة المصحف (${formatNumerals(settings.lastReadPage.toString(), useArabicDigits)})",
                                 "Mushaf p.${settings.lastReadPage}",
                                 "Mushaf ${settings.lastReadPage}-bet"
-                            )
+                            ),
+                            activeColor = MaterialTheme.colorScheme.primary
                         )
                     }
                     item {
                         LiquidGlassPill(
                             selected = false,
                             onClick = { requestGpsDetection() },
-                            icon = Icons.Rounded.MyLocation,
-                            label = strings.detectMyLocation
+                            icon = MihrabIcons.PinLocation,
+                            label = strings.detectMyLocation,
+                            activeColor = Color(0xFF1565C0)
                         )
                     }
                     if (appOperations.persistentPrayerNotificationAllowed) {
@@ -958,12 +964,13 @@ fun PrayerScreen(
                             LiquidGlassPill(
                                 selected = persistentBarEnabled,
                                 onClick = { togglePersistentBar() },
-                                icon = Icons.Rounded.Schedule,
+                                icon = MihrabIcons.PrayerBell,
                                 label = appLanguage.pick(
                                     if (persistentBarEnabled) "شريط الصلاة: مفعّل" else "تثبيت الصلاة بالإشعارات",
                                     if (persistentBarEnabled) "Shade Bar: ON" else "Pin Prayer Bar",
                                     if (persistentBarEnabled) "Bildirishnoma: Yoqilgan" else "Namoz panelini yoqish"
                                 ),
+                                activeColor = Color(0xFFB58634),
                                 modifier = Modifier.testTag("toggle_persistent_bar_pill")
                             )
                         }
@@ -975,8 +982,9 @@ fun PrayerScreen(
                                 FeatureUsageTracker.recordUsage(context, SmartFeatureId.QIBLA)
                                 showQiblaSheet = true
                             },
-                            icon = MihrabIcons.Qibla,
-                            label = strings.qiblaCompass
+                            icon = MihrabIcons.KaabaCube,
+                            label = strings.qiblaCompass,
+                            activeColor = Color(0xFFC9982E)
                         )
                     }
                     item {
@@ -987,7 +995,8 @@ fun PrayerScreen(
                                 onOpenTasbih()
                             },
                             icon = MihrabIcons.TasbihBeads,
-                            label = strings.digitalTasbih
+                            label = strings.digitalTasbih,
+                            activeColor = Color(0xFF0E7C66)
                         )
                     }
                     if (appOperations.videosEnabled) {
@@ -995,8 +1004,9 @@ fun PrayerScreen(
                             LiquidGlassPill(
                                 selected = false,
                                 onClick = onOpenVideos,
-                                icon = Icons.Rounded.OndemandVideo,
+                                icon = MihrabIcons.IslamicVideos,
                                 label = appLanguage.pick("فيديوهات إسلامية وكرتون", "Islamic Videos", "Islomiy videolar"),
+                                activeColor = Color(0xFFB8432E),
                                 modifier = Modifier.testTag("open_videos_pill")
                             )
                         }
@@ -1010,7 +1020,8 @@ fun PrayerScreen(
                                     onOpenAi(null)
                                 },
                                 icon = MihrabIcons.AiSpark,
-                                label = appLanguage.pick("اسأل عن دينك", "Islamic Scholar", "Islomiy ilm")
+                                label = appLanguage.pick("اسأل عن دينك", "Islamic Scholar", "Islomiy ilm"),
+                                activeColor = Color(0xFF6B4BA8)
                             )
                         }
                     }
@@ -1020,6 +1031,7 @@ fun PrayerScreen(
                             onClick = { showAdhanSheet = true },
                             icon = MihrabIcons.AdhanVoice,
                             label = strings.adhanSettingsTitle,
+                            activeColor = Color(0xFF0D6E5C),
                             modifier = Modifier.testTag("open_adhan_settings_chip")
                         )
                     }
@@ -1028,15 +1040,17 @@ fun PrayerScreen(
                             selected = false,
                             onClick = { showMethodSheet = true },
                             icon = MihrabIcons.MethodTune,
-                            label = appLanguage.pick("الحساب والتعديل", "Method & Offsets", "Hisob va tuzatish")
+                            label = appLanguage.pick("الحساب والتعديل", "Method & Offsets", "Hisob va tuzatish"),
+                            activeColor = Color(0xFF8C6514)
                         )
                     }
                     item {
                         LiquidGlassPill(
                             selected = false,
                             onClick = { showGuidesSheet = true },
-                            icon = MihrabIcons.Guides,
-                            label = appLanguage.pick("أحكام الصلوات", "Prayer Guides", "Namoz qo'llanmasi")
+                            icon = MihrabIcons.ScholarBook,
+                            label = appLanguage.pick("أحكام الصلوات", "Prayer Guides", "Namoz qo'llanmasi"),
+                            activeColor = Color(0xFF1D628B)
                         )
                     }
                     item {
@@ -1046,8 +1060,9 @@ fun PrayerScreen(
                                 FeatureUsageTracker.recordUsage(context, SmartFeatureId.RAKAH)
                                 showRakahCounterSheet = true
                             },
-                            icon = MihrabIcons.RakahTimer,
-                            label = appLanguage.pick("عدّاد الركعات", "Rak'ah & Focus", "Rakat sanagich")
+                            icon = MihrabIcons.RakahClock,
+                            label = appLanguage.pick("عدّاد الركعات", "Rak'ah & Focus", "Rakat sanagich"),
+                            activeColor = Color(0xFF2E6E52)
                         )
                     }
                     item {
@@ -1055,7 +1070,8 @@ fun PrayerScreen(
                             selected = khushuPrePrayerMode,
                             onClick = { khushuPrePrayerMode = !khushuPrePrayerMode },
                             icon = MihrabIcons.KhushuStar,
-                            label = appLanguage.pick("تأمل الخشوع", "Khushu'", "Xushu' tafakkuri")
+                            label = appLanguage.pick("تأمل الخشوع", "Khushu'", "Xushu' tafakkuri"),
+                            activeColor = Color(0xFFA07020)
                         )
                     }
                 }
@@ -1637,9 +1653,9 @@ fun PrayerScreen(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
-                        Icon(Icons.Rounded.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
+                        IconMedallion(icon = MihrabIcons.PrayerBell, tint = MaterialTheme.colorScheme.primary)
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = appLanguage.pick(
@@ -1746,7 +1762,7 @@ fun PrayerScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Rounded.WbSunny, null, tint = glass.accentGold, modifier = Modifier.size(20.dp))
+                            Icon(MihrabIcons.PrayerDawn, null, tint = glass.accentGold, modifier = Modifier.size(20.dp))
                             Column {
                                 Text(
                                     appLanguage.pick("تذكير أذكار الصباح", "Morning Adhkar Reminder", "Tonggi zikrlar eslatmasi"),
@@ -1804,7 +1820,7 @@ fun PrayerScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Icon(Icons.Rounded.NightsStay, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                            Icon(MihrabIcons.PrayerMaghrib, null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
                             Column {
                                 Text(
                                     appLanguage.pick("تذكير أذكار المساء", "Evening Adhkar Reminder", "Kechki zikrlar eslatmasi"),
@@ -2362,23 +2378,23 @@ fun PrayerScreen(
                         )
                         topFeatures.forEach { ranked ->
                             val icon = when (ranked.feature) {
-                                SmartFeatureId.MUSHAF -> MihrabIcons.Guides
+                                SmartFeatureId.MUSHAF -> MihrabIcons.NavQuranOutlined
                                 SmartFeatureId.TASBIH -> MihrabIcons.TasbihBeads
-                                SmartFeatureId.ADHKAR -> Icons.Rounded.VolunteerActivism
+                                SmartFeatureId.ADHKAR -> MihrabIcons.DuaHands
                                 SmartFeatureId.AI_COMPANION -> MihrabIcons.AiSpark
-                                SmartFeatureId.QIBLA -> MihrabIcons.Qibla
+                                SmartFeatureId.QIBLA -> MihrabIcons.KaabaCube
                                 SmartFeatureId.MOSQUES -> MihrabIcons.NavPrayerOutlined
-                                SmartFeatureId.KHATMAH -> MihrabIcons.Guides
-                                SmartFeatureId.ZAKAT -> MihrabIcons.Calculators
-                                SmartFeatureId.HIJRI -> Icons.Rounded.CalendarMonth
-                                SmartFeatureId.RAKAH -> MihrabIcons.RakahTimer
+                                SmartFeatureId.KHATMAH -> MihrabIcons.KhatmahSeal
+                                SmartFeatureId.ZAKAT -> MihrabIcons.ZakatBalance
+                                SmartFeatureId.HIJRI -> MihrabIcons.HijriCalendar
+                                SmartFeatureId.RAKAH -> MihrabIcons.RakahClock
                             }
                             val pinTarget = pinTargetForFeature(ranked.feature)
                             Surface(
                                 onClick = { launchSmartFeature(ranked.feature) },
                                 color = glass.glassSubtleFill,
                                 border = BorderStroke(1.dp, glass.glassBorder),
-                                shape = RoundedCornerShape(16.dp),
+                                shape = MihrabChamferShape(12.dp),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
                                 Row(
@@ -2391,7 +2407,12 @@ fun PrayerScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                         modifier = Modifier.weight(1f)
                                     ) {
-                                        Icon(icon, null, tint = MaterialTheme.colorScheme.primary)
+                                        IconMedallion(
+                                            icon = icon,
+                                            tint = MaterialTheme.colorScheme.primary,
+                                            size = 36.dp,
+                                            iconSize = 18.dp
+                                        )
                                         Column {
                                             Text(
                                                 ranked.feature.labelFor(appLanguage),
@@ -2467,8 +2488,8 @@ fun PrayerScreen(
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Icon(Icons.Rounded.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconMedallion(icon = MihrabIcons.PrayerBell, tint = MaterialTheme.colorScheme.primary)
                         Text(strings.adhanSettingsTitle, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     }
                     Switch(
@@ -3080,25 +3101,40 @@ fun PrayerScreen(
 private fun HeroTimePill(
     label: String,
     value: String,
+    icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     highlight: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     Surface(
         color = Color.White.copy(alpha = if (highlight) 0.18f else 0.11f),
-        border = BorderStroke(1.dp, Color.White.copy(alpha = if (highlight) 0.34f else 0.16f)),
-        shape = RoundedCornerShape(14.dp),
+        border = BorderStroke(1.dp, Color(0xFFF6D98E).copy(alpha = if (highlight) 0.55f else 0.22f)),
+        shape = MihrabCartoucheShape(10.dp),
         modifier = modifier
     ) {
         Column(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 7.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(2.dp)
         ) {
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                color = if (highlight) Color(0xFFF6D98E) else Color.White.copy(alpha = 0.78f),
-                maxLines = 1
-            )
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (icon != null) {
+                    Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = if (highlight) Color(0xFFF6D98E) else Color.White.copy(alpha = 0.85f),
+                        modifier = Modifier.size(13.dp)
+                    )
+                }
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (highlight) Color(0xFFF6D98E) else Color.White.copy(alpha = 0.78f),
+                    maxLines = 1
+                )
+            }
             Text(
                 text = value,
                 style = MaterialTheme.typography.labelLarge.withTabularNums(),
@@ -3194,6 +3230,13 @@ private fun PrayerRowItem(
         }
         formatNumerals(text, useArabicDigits)
     }
+    val prayerSkyTint = when (entry.key.lowercase()) {
+        "fajr" -> Color(0xFF5C6BC0)
+        "dhuhr" -> Color(0xFFD99B26)
+        "asr" -> Color(0xFFB57C2E)
+        "maghrib" -> Color(0xFFD15B3E)
+        else -> Color(0xFF168A73)
+    }
     Surface(
         onClick = onToggle,
         color = when {
@@ -3205,7 +3248,7 @@ private fun PrayerRowItem(
             width = if (isNext) 1.5.dp else 1.dp,
             color = if (isNext) MaterialTheme.colorScheme.primary.copy(alpha = 0.65f) else glass.glassBorder.copy(alpha = 0.65f)
         ),
-        shape = RoundedCornerShape(18.dp),
+        shape = MihrabChamferShape(13.dp),
         modifier = Modifier
             .fillMaxWidth()
             .alpha(if (canCheck) 1f else 0.72f)
@@ -3221,8 +3264,8 @@ private fun PrayerRowItem(
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                 Icon(
                     imageVector = when {
-                        isCompleted -> Icons.Rounded.CheckCircle
-                        !isEntered -> Icons.Rounded.Schedule
+                        isCompleted -> MihrabIcons.DhikrCheckSeal
+                        !isEntered -> MihrabIcons.RakahClock
                         else -> Icons.Rounded.RadioButtonUnchecked
                     },
                     contentDescription = when {
@@ -3234,16 +3277,17 @@ private fun PrayerRowItem(
                         isCompleted -> MaterialTheme.colorScheme.primary
                         !isEntered -> glass.accentGold
                         else -> MaterialTheme.colorScheme.outline
-                    }
+                    },
+                    modifier = Modifier.size(21.dp)
                 )
-                Spacer(Modifier.width(10.dp))
-                Icon(
-                    imageVector = MihrabIcons.iconForPrayer(entry.key),
-                    contentDescription = null,
-                    tint = if (isNext) MaterialTheme.colorScheme.primary else glass.accentGold,
-                    modifier = Modifier.size(18.dp)
+                Spacer(Modifier.width(9.dp))
+                IconMedallion(
+                    icon = MihrabIcons.iconForPrayer(entry.key),
+                    tint = if (isNext) MaterialTheme.colorScheme.primary else prayerSkyTint,
+                    size = 34.dp,
+                    iconSize = 18.dp
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(9.dp))
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(

@@ -52,10 +52,8 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.CloudDone
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.EditNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Share
@@ -610,7 +608,7 @@ fun MadinahMushafReader(
                                 )
                             }
                         ) {
-                            Icon(Icons.Rounded.EditNote, null, modifier = Modifier.size(18.dp))
+                            Icon(MihrabIcons.DuaHands, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(strings.addNoteAyah)
                         }
@@ -1457,7 +1455,7 @@ private fun DockedRecitationAudioBar(
                         MushafMiniEqualizer(color = MaterialTheme.colorScheme.primary)
                     } else {
                         Icon(
-                            Icons.Rounded.RecordVoiceOver,
+                            MihrabIcons.RecitationMic,
                             contentDescription = strings.chooseReciter,
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(18.dp)
@@ -1558,7 +1556,7 @@ private fun DockedRecitationAudioBar(
                     LiquidGlassPill(
                         selected = audioState.bulkDownload != null,
                         onClick = onOpenReciters,
-                        icon = Icons.Rounded.RecordVoiceOver,
+                        icon = MihrabIcons.RecitationMic,
                         label = if (isArabicUi) "سحابة المشايخ" else "Cloud Reciters"
                     )
                 }

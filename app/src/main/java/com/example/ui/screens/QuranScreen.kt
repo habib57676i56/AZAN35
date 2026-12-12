@@ -16,12 +16,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.MenuBook
-import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.Bookmark
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Delete
-import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -95,8 +90,8 @@ fun QuranScreen(
     ) {
         val tabs = listOf(
             strings.mushafReader to MihrabIcons.NavQuranOutlined,
-            strings.alMusammi to Icons.Rounded.Mic,
-            strings.khatmahPlan to Icons.Rounded.CheckCircle,
+            strings.alMusammi to MihrabIcons.RecitationMic,
+            strings.khatmahPlan to MihrabIcons.KhatmahSeal,
             strings.bookmarksLabel to MihrabIcons.Bookmark
         )
         LazyRow(
@@ -211,7 +206,6 @@ fun QuranScreen(
                                 if (bm.data.isEmpty()) {
                                     item {
                                         LiquidGlassCard(
-                                            shape = RoundedCornerShape(24.dp),
                                             modifier = Modifier.fillMaxWidth()
                                         ) {
                                             Column(
@@ -220,7 +214,7 @@ fun QuranScreen(
                                                 horizontalAlignment = Alignment.CenterHorizontally
                                             ) {
                                                 Icon(
-                                                    imageVector = Icons.Rounded.Bookmark,
+                                                    imageVector = MihrabIcons.Bookmark,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.primary
                                                 )
@@ -282,7 +276,7 @@ fun QuranScreen(
                                                         activeSection = 0
                                                     }) {
                                                         Icon(
-                                                            imageVector = Icons.AutoMirrored.Rounded.MenuBook,
+                                                            imageVector = MihrabIcons.NavQuranOutlined,
                                                             contentDescription = strings.mushafReader,
                                                             tint = MaterialTheme.colorScheme.primary
                                                         )

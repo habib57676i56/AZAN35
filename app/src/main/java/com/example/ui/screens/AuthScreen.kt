@@ -17,13 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.Mosque
-import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -52,13 +46,17 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.i18n.stringsFor
 import com.example.data.firebase.GoogleSignInButton
+import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.AmiriQuranFontFamily
+import com.example.ui.theme.IconMedallion
 import com.example.ui.theme.IslamicGeometricPatternCanvas
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
 import com.example.ui.theme.LocalLiquidGlassPalette
+import com.example.ui.theme.MihrabChamferShape
 import com.example.ui.theme.SacredAmbientCanvas
 import com.example.ui.theme.SacredEmerald
+import com.example.ui.theme.rememberMihrabArchShape
 
 @Composable
 fun AuthScreen(
@@ -103,10 +101,11 @@ fun AuthScreen(
                         }
                     }
 
+                    val heroArchShape = rememberMihrabArchShape(archRise = 22.dp, bottomCut = 18.dp)
                     LiquidGlassCard(
-                        shape = RoundedCornerShape(30.dp),
+                        shape = heroArchShape,
                         contentPadding = 0.dp,
-                        borderColor = glass.accentGold.copy(alpha = 0.38f),
+                        borderColor = glass.accentGold.copy(alpha = 0.45f),
                         elevation = 8.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
@@ -114,7 +113,7 @@ fun AuthScreen(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(228.dp)
-                                .clip(RoundedCornerShape(30.dp))
+                                .clip(heroArchShape)
                         ) {
                             Image(
                                 painter = painterResource(id = R.drawable.img_kaaba_horizon),
@@ -195,12 +194,12 @@ fun AuthScreen(
                     Spacer(modifier = Modifier.height(16.dp))
 
                     LiquidGlassCard(
-                        shape = RoundedCornerShape(26.dp),
+                        shape = MihrabChamferShape(16.dp),
                         contentPadding = 18.dp,
                         modifier = Modifier.fillMaxWidth()
                     ) {
                         TrustRow(
-                            icon = Icons.Rounded.Lock,
+                            icon = MihrabIcons.Privacy,
                             title = selectedLanguage.pick(
                                 "خصوصية تامة ومزامنة محمية",
                                 "Complete Privacy & Cloud Sync",
@@ -213,7 +212,7 @@ fun AuthScreen(
                             )
                         )
                         TrustRow(
-                            icon = Icons.Rounded.Mosque,
+                            icon = MihrabIcons.NavPrayerFilled,
                             title = selectedLanguage.pick(
                                 "تجربة خاشعة بلا إعلانات",
                                 "Focused Worship Without Ads",
@@ -226,7 +225,7 @@ fun AuthScreen(
                             )
                         )
                         TrustRow(
-                            icon = Icons.Rounded.VerifiedUser,
+                            icon = MihrabIcons.NavQuranFilled,
                             title = selectedLanguage.pick(
                                 "مصحف المدينة وتلاوات في الخلفية",
                                 "Madinah Mushaf & Background Recitation",
@@ -313,21 +312,14 @@ private fun TrustRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Surface(
-            color = glass.accentGold.copy(alpha = 0.16f),
-            shape = CircleShape,
-            border = BorderStroke(1.dp, glass.accentGold.copy(alpha = 0.35f)),
-            modifier = Modifier.size(42.dp)
-        ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
-        }
+        IconMedallion(
+            icon = icon,
+            tint = MaterialTheme.colorScheme.primary,
+            containerColor = glass.accentGold.copy(alpha = 0.16f),
+            borderColor = glass.accentGold.copy(alpha = 0.45f),
+            size = 44.dp,
+            iconSize = 21.dp
+        )
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,

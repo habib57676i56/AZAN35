@@ -31,17 +31,11 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.AutoStories
-import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.material.icons.rounded.DeleteSweep
-import androidx.compose.material.icons.rounded.MenuBook
-import androidx.compose.material.icons.rounded.NightsStay
-import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Psychology
 import androidx.compose.material.icons.rounded.Quiz
-import androidx.compose.material.icons.rounded.RecordVoiceOver
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material.icons.rounded.WarningAmber
 import androidx.compose.material3.Button
@@ -97,10 +91,12 @@ import com.example.domain.IslamicLibraryData
 import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.BurnishedGold
+import com.example.ui.theme.IconMedallion
 import com.example.ui.theme.IslamicGeometricPatternCanvas
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
 import com.example.ui.theme.LocalLiquidGlassPalette
+import com.example.ui.theme.MihrabChamferShape
 import com.example.ui.theme.SanctuaryEmerald
 import com.example.ui.theme.withTabularNums
 import com.example.ui.viewmodel.AiUiState
@@ -172,12 +168,12 @@ fun LearnScreen(
 
     val learnTabs = remember(strings, appLanguage, appOperations.videosEnabled) {
         buildList {
-            add(Triple(appLanguage.pick("التقويم ورمضان", "${strings.hijriCalendar} & ${strings.ramadanMode}", "Taqvim va Ramazon"), Icons.Rounded.CalendarMonth, 0))
+            add(Triple(appLanguage.pick("التقويم ورمضان", "${strings.hijriCalendar} & ${strings.ramadanMode}", "Taqvim va Ramazon"), MihrabIcons.HijriCalendar, 0))
             add(Triple(strings.knowledgeHub, MihrabIcons.ScholarBook, 1))
-            add(Triple(appLanguage.pick("القاعدة النورانية", "Al-Noorania", "Al-Nuroniyya"), Icons.Rounded.RecordVoiceOver, 2))
+            add(Triple(appLanguage.pick("القاعدة النورانية", "Al-Noorania", "Al-Nuroniyya"), MihrabIcons.NooraniaVoice, 2))
             add(Triple(strings.askAiCompanion, MihrabIcons.AiSpark, 3))
             if (appOperations.videosEnabled) {
-                add(Triple(appLanguage.pick("الفيديوهات", "Videos", "Videolar"), Icons.Rounded.OndemandVideo, 4))
+                add(Triple(appLanguage.pick("الفيديوهات", "Videos", "Videolar"), MihrabIcons.IslamicVideos, 4))
             }
         }
     }
@@ -397,7 +393,7 @@ fun LearnScreen(
                     // All 12 Hijri Months White Days (13, 14, 15) Countdown & Schedule
                     item {
                         LiquidGlassCard(
-                            shape = RoundedCornerShape(26.dp),
+                            shape = MihrabChamferShape(15.dp),
                             containerColor = glass.glassFillStrong,
                             borderColor = BurnishedGold.copy(alpha = 0.48f),
                             contentPadding = 16.dp,
@@ -407,9 +403,9 @@ fun LearnScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
                             ) {
-                                Icon(Icons.Rounded.NightsStay, contentDescription = null, tint = BurnishedGold)
+                                IconMedallion(icon = MihrabIcons.WhiteDaysMoon, tint = BurnishedGold)
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = appLanguage.pick(

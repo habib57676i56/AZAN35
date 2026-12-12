@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Image
 import androidx.compose.material.icons.rounded.Link
-import androidx.compose.material.icons.rounded.OndemandVideo
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlayCircle
@@ -89,10 +88,13 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
 import com.example.data.firebase.VideoCategory
 import com.example.data.firebase.VideoItemDoc
+import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.BurnishedGold
+import com.example.ui.theme.IconMedallion
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
 import com.example.ui.theme.LocalLiquidGlassPalette
+import com.example.ui.theme.MihrabChamferShape
 import com.example.ui.theme.withTabularNums
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -192,20 +194,12 @@ fun VideosHubContent(
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                     modifier = Modifier.weight(1f)
                 ) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                        modifier = Modifier.size(40.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.OndemandVideo,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
+                    IconMedallion(
+                        icon = MihrabIcons.IslamicVideos,
+                        tint = MaterialTheme.colorScheme.primary,
+                        size = 40.dp,
+                        iconSize = 22.dp
+                    )
                     Column {
                         Text(
                             text = appLanguage.pick(
@@ -782,12 +776,12 @@ fun VideosCrudTab(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
+            LiquidGlassCard(shape = MihrabChamferShape(15.dp), containerColor = glass.glassFillStrong) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Icon(Icons.Rounded.OndemandVideo, null, tint = MaterialTheme.colorScheme.primary)
+                    IconMedallion(icon = MihrabIcons.IslamicVideos, tint = MaterialTheme.colorScheme.primary)
                     Text(
                         text = appLanguage.pick(
                             "إدارة وإرسال الفيديوهات الإسلامية (${videos.size})",

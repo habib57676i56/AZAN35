@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -37,27 +38,17 @@ import androidx.compose.material.icons.automirrored.rounded.Chat
 import androidx.compose.material.icons.automirrored.rounded.Logout
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AppShortcut
-import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.ContentCopy
-import androidx.compose.material.icons.rounded.DarkMode
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Email
-import androidx.compose.material.icons.rounded.Info
-import androidx.compose.material.icons.rounded.LightMode
-import androidx.compose.material.icons.rounded.MyLocation
-import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.PhotoCamera
 import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SupportAgent
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.material.icons.rounded.VerifiedUser
-import androidx.compose.material.icons.rounded.WaterDrop
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -129,10 +120,13 @@ import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.AppThemeMode
 import com.example.ui.theme.BurnishedGold
+import com.example.ui.theme.IconMedallion
 import com.example.ui.theme.IslamicGeometricPatternCanvas
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
 import com.example.ui.theme.LocalLiquidGlassPalette
+import com.example.ui.theme.MihrabCartoucheShape
+import com.example.ui.theme.MihrabChamferShape
 import com.example.ui.theme.MihrabThemePreset
 import com.example.ui.theme.MushafPaperTheme
 import com.example.ui.theme.withTabularNums
@@ -611,7 +605,7 @@ private fun SupportAndAboutSection(
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         // Contact Support Card
         LiquidGlassCard(
-            shape = RoundedCornerShape(24.dp),
+            shape = MihrabChamferShape(15.dp),
             containerColor = glass.glassFillStrong,
             modifier = Modifier
                 .fillMaxWidth()
@@ -619,9 +613,9 @@ private fun SupportAndAboutSection(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(MihrabIcons.SupportCrescent, null, tint = MaterialTheme.colorScheme.primary)
+                IconMedallion(icon = MihrabIcons.SupportCrescent, tint = MaterialTheme.colorScheme.primary)
                 Text(
                     text = appLanguage.pick(
                         "التواصل مع الدعم الفني",
@@ -716,7 +710,7 @@ private fun SupportAndAboutSection(
 
         // About Osama & Mihrab Card
         LiquidGlassCard(
-            shape = RoundedCornerShape(24.dp),
+            shape = MihrabChamferShape(15.dp),
             containerColor = glass.glassFillStrong,
             borderColor = BurnishedGold.copy(alpha = 0.45f),
             modifier = Modifier
@@ -725,9 +719,9 @@ private fun SupportAndAboutSection(
         ) {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Icon(Icons.Rounded.Info, null, tint = BurnishedGold)
+                IconMedallion(icon = MihrabIcons.ScholarBook, tint = BurnishedGold)
                 Text(
                     text = aboutTitle,
                     style = MaterialTheme.typography.titleLarge,
@@ -756,7 +750,7 @@ private fun SupportChannelRow(
 ) {
     val glass = LocalLiquidGlassPalette.current
     Surface(
-        shape = RoundedCornerShape(16.dp),
+        shape = MihrabChamferShape(12.dp),
         color = glass.glassSubtleFill,
         border = BorderStroke(1.dp, glass.glassBorder),
         modifier = modifier.fillMaxWidth()
@@ -768,15 +762,12 @@ private fun SupportChannelRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Surface(
-                shape = CircleShape,
-                color = accentColor.copy(alpha = 0.16f),
-                modifier = Modifier.size(36.dp)
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Icon(icon, null, tint = accentColor, modifier = Modifier.size(18.dp))
-                }
-            }
+            IconMedallion(
+                icon = icon,
+                tint = accentColor,
+                size = 38.dp,
+                iconSize = 18.dp
+            )
             Column(modifier = Modifier.weight(1f)) {
                 Text(label, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                 Text(
@@ -863,16 +854,19 @@ private fun CalculatorsSection(
                     shortTermDebtsOwed = debtInput.toDoubleOrNull() ?: 0.0,
                     useSilverNisab = useSilverNisab
                 )
-                LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
-                    Text(
-                        appLanguage.pick(
-                            "حاسبة الزكاة والنصاب (٢.٥٪)",
-                            "Zakat & Nisab Calculator (2.5%)",
-                            "Zakot va Nisob hisoblagichi (2.5%)"
-                        ),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                LiquidGlassCard(shape = MihrabChamferShape(15.dp), containerColor = glass.glassFillStrong) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconMedallion(icon = MihrabIcons.ZakatBalance, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            appLanguage.pick(
+                                "حاسبة الزكاة والنصاب (٢.٥٪)",
+                                "Zakat & Nisab Calculator (2.5%)",
+                                "Zakot va Nisob hisoblagichi (2.5%)"
+                            ),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     OutlinedTextField(
                         value = cashInput,
                         onValueChange = { cashInput = it },
@@ -996,12 +990,15 @@ private fun CalculatorsSection(
                     daughters = daughtersCount,
                     language = appLanguage
                 )
-                LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
-                    Text(
-                        appLanguage.pick("حاسبة المواريث الشرعية (الفرائض)", "Islamic Inheritance (Mawarith / Faraid)", "Islomiy meros hisoblagichi (Faroiz)"),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
-                    )
+                LiquidGlassCard(shape = MihrabChamferShape(15.dp), containerColor = glass.glassFillStrong) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconMedallion(icon = MihrabIcons.Calculators, tint = MaterialTheme.colorScheme.primary)
+                        Text(
+                            appLanguage.pick("حاسبة المواريث الشرعية (الفرائض)", "Islamic Inheritance (Mawarith / Faraid)", "Islomiy meros hisoblagichi (Faroiz)"),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
                     OutlinedTextField(
                         value = estateInput,
                         onValueChange = { estateInput = it },
@@ -1073,10 +1070,9 @@ private fun CalculatorsSection(
             }
             2 -> {
                 val water = CalculatorsEngine.estimateAblutionWater(isGhusl, tapSeconds, appLanguage)
-                LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Rounded.WaterDrop, null, tint = MaterialTheme.colorScheme.primary)
-                        Spacer(Modifier.width(8.dp))
+                LiquidGlassCard(shape = MihrabChamferShape(15.dp), containerColor = glass.glassFillStrong) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        IconMedallion(icon = MihrabIcons.WaterDropPure, tint = Color(0xFF1976D2))
                         Text(
                             appLanguage.pick(
                                 "مقياس ترشيد ماء الوضوء (المُد والصاع)",
@@ -1523,9 +1519,9 @@ private fun SettingsAndPrivacySection(
         }
         val activeMethod = CalculationMethod.fromId(settings.calculationMethod)
         val activeSchool = AsrSchool.fromId(settings.asrSchool)
-        LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        LiquidGlassCard(shape = MihrabChamferShape(15.dp), containerColor = glass.glassFillStrong) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconMedallion(icon = MihrabIcons.PinLocation, tint = MaterialTheme.colorScheme.primary)
                 Text(
                     appLanguage.pick(
                         "الموقع الجغرافي ودقة المواقيت",
@@ -1601,7 +1597,7 @@ private fun SettingsAndPrivacySection(
                         Spacer(Modifier.width(6.dp))
                         Text(strings.locatingGps)
                     } else {
-                        Icon(Icons.Rounded.MyLocation, null, modifier = Modifier.size(18.dp))
+                        Icon(MihrabIcons.PinLocation, null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(strings.detectMyLocation)
                     }
@@ -1647,7 +1643,7 @@ private fun SettingsAndPrivacySection(
         }
 
         // 2. Permanent Notification Shade Bar & Home Screen Launcher Shortcuts
-        LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
+        LiquidGlassCard(shape = MihrabChamferShape(15.dp), containerColor = glass.glassFillStrong) {
             if (appOperations.persistentPrayerNotificationAllowed) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -1656,10 +1652,10 @@ private fun SettingsAndPrivacySection(
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
                         modifier = Modifier.weight(1f)
                     ) {
-                        Icon(Icons.Rounded.NotificationsActive, null, tint = MaterialTheme.colorScheme.primary)
+                        IconMedallion(icon = MihrabIcons.PrayerBell, tint = MaterialTheme.colorScheme.primary)
                         Column {
                             Text(strings.persistentPrayerBarTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                             Text(strings.persistentPrayerBarDesc, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1708,8 +1704,8 @@ private fun SettingsAndPrivacySection(
                 HorizontalDivider(color = glass.glassBorder)
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.AppShortcut, null, tint = MaterialTheme.colorScheme.primary)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconMedallion(icon = MihrabIcons.ShortcutsTiles, tint = MaterialTheme.colorScheme.primary)
                 Text(strings.pinShortcutsTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
             }
             Text(
@@ -1741,7 +1737,7 @@ private fun SettingsAndPrivacySection(
                                 )
                             }
                         },
-                        icon = Icons.Rounded.AppShortcut,
+                        icon = MihrabIcons.ShortcutsTiles,
                         label = target.shortLabel(appLanguage),
                         modifier = Modifier.testTag("settings_pin_shortcut_${target.id}")
                     )
@@ -1753,9 +1749,9 @@ private fun SettingsAndPrivacySection(
         }
 
         // 3. Language & Numerals Switcher (AR, EN, UZ, TR, UR)
-        LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(MihrabIcons.Language, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        LiquidGlassCard(shape = MihrabChamferShape(15.dp), containerColor = glass.glassFillStrong) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconMedallion(icon = MihrabIcons.Language, tint = MaterialTheme.colorScheme.primary)
                 Text(strings.languageToggleTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1809,9 +1805,9 @@ private fun SettingsAndPrivacySection(
         }
 
         // 4. Persistent 3-Mode Theme Engine + Visual Previews + Typography Scale + Mushaf Paper
-        LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(MihrabIcons.ThemePalette, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        LiquidGlassCard(shape = MihrabChamferShape(15.dp), containerColor = glass.glassFillStrong) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconMedallion(icon = MihrabIcons.ThemePalette, tint = MaterialTheme.colorScheme.primary)
                 Text(strings.themeModeTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
             }
 
@@ -1823,7 +1819,7 @@ private fun SettingsAndPrivacySection(
                     selected = currentThemeMode == AppThemeMode.LIGHT,
                     onClick = { viewModel.updateSettings(mapOf("themeMode" to AppThemeMode.LIGHT.id)) },
                     label = strings.themeLight,
-                    icon = Icons.Rounded.LightMode,
+                    icon = MihrabIcons.PrayerZenith,
                     swatchBg = Color(0xFFF6F4EE),
                     swatchAccent = Color(0xFF0D5C4B),
                     modifier = Modifier.weight(1f).testTag("theme_mode_light")
@@ -1832,7 +1828,7 @@ private fun SettingsAndPrivacySection(
                     selected = currentThemeMode == AppThemeMode.DARK,
                     onClick = { viewModel.updateSettings(mapOf("themeMode" to AppThemeMode.DARK.id)) },
                     label = strings.themeDark,
-                    icon = Icons.Rounded.DarkMode,
+                    icon = MihrabIcons.PrayerIsha,
                     swatchBg = Color(0xFF081412),
                     swatchAccent = Color(0xFF3FD9A9),
                     modifier = Modifier.weight(1f).testTag("theme_mode_dark")
@@ -1841,7 +1837,7 @@ private fun SettingsAndPrivacySection(
                     selected = currentThemeMode == AppThemeMode.SYSTEM,
                     onClick = { viewModel.updateSettings(mapOf("themeMode" to AppThemeMode.SYSTEM.id)) },
                     label = strings.themeSystem,
-                    icon = Icons.Rounded.BrightnessAuto,
+                    icon = MihrabIcons.ThemeAutoHalf,
                     swatchBg = Color(0xFF1D3A34),
                     swatchAccent = Color(0xFFE6C26B),
                     modifier = Modifier.weight(1f).testTag("theme_mode_system")
@@ -2064,8 +2060,11 @@ private fun SettingsAndPrivacySection(
         )
 
         // 7. Privacy, Export & Account Controls
-        LiquidGlassCard(shape = RoundedCornerShape(24.dp)) {
-            Text(strings.settingsPrivacy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        LiquidGlassCard(shape = MihrabChamferShape(15.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                IconMedallion(icon = MihrabIcons.Privacy, tint = MaterialTheme.colorScheme.primary)
+                Text(strings.settingsPrivacy, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            }
             Text(
                 text = appLanguage.pick(
                     "تطبيق محراب: مصحف المدينة التفاعلي بـ ٦٠٤ صفحات ونص عثماني كامل مع القراء والتخزين المحلي، مواقيت الصلاة والقبلة بالواقع المعزز، الأذكار، الزكاة والمواريث.",
@@ -2076,10 +2075,10 @@ private fun SettingsAndPrivacySection(
             )
             OutlinedButton(
                 onClick = { viewModel.exportAllData() },
-                shape = RoundedCornerShape(18.dp),
+                shape = MihrabCartoucheShape(11.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Icon(Icons.Rounded.Download, null, modifier = Modifier.size(18.dp))
+                Icon(MihrabIcons.ExportVault, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(appLanguage.pick("تصدير بياناتي", "Export My Worship Data", "Ma'lumotlarni eksport qilish"))
             }
