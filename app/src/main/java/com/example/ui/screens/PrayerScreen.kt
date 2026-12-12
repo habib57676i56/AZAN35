@@ -138,6 +138,7 @@ import com.example.core.hardware.shareDesignedVerseTextOrCard
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.i18n.formatNumerals
+import com.example.core.i18n.formatPrayerTimeForUi
 import com.example.core.preferences.FeatureUsageTracker
 import com.example.core.preferences.SmartFeatureId
 import com.example.data.firebase.AdhanAlertMode
@@ -483,9 +484,16 @@ fun PrayerScreen(
                                 ) {
                                     val activeMethod = CalculationMethod.fromId(settings.calculationMethod)
                                     val activeSchool = AsrSchool.fromId(settings.asrSchool)
-                                    val tzBadge = remember(schedule.timeZoneId) {
-                                        PrayerTimesEngine.formatTimeZoneOffsetBadge(
-                                            TimeZone.getTimeZone(schedule.timeZoneId)
+                                    val localizedCity = remember(settings.city, appLanguage) {
+                                        PrayerTimesEngine.localizeCityName(settings.city, appLanguage)
+                                    }
+                                    val tzBadge = remember(schedule.timeZoneId, appLanguage, useArabicDigits) {
+                                        formatNumerals(
+                                            PrayerTimesEngine.formatTimeZoneOffsetBadge(
+                                                TimeZone.getTimeZone(schedule.timeZoneId),
+                                                language = appLanguage
+                                            ),
+                                            useArabicDigits
                                         )
                                     }
                                     Text(
@@ -496,7 +504,7 @@ fun PrayerScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${settings.city} • ${activeMethod.localizedName(appLanguage)}",
+                                        text = "$localizedCity • ${activeMethod.localizedName(appLanguage)}",
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = Color.White.copy(alpha = 0.90f),
                                         maxLines = 1,
@@ -654,8 +662,8 @@ fun PrayerScreen(
                                     )
                                     Text(
                                         text = appLanguage.pick(
-                                            "الأذان الساعة ${formatNumerals(nextPrayerEntry.formattedTime, useArabicDigits)}",
-                                            "Adhan at ${formatNumerals(nextPrayerEntry.formattedTime, false)}",
+                                            "الأذان الساعة ${formatPrayerTimeForUi(nextPrayerEntry.formattedTime, appLanguage, useArabicDigits)}",
+                                            "Adhan at ${formatPrayerTimeForUi(nextPrayerEntry.formattedTime, appLanguage, false)}",
                                             "Azon vaqti: ${nextPrayerEntry.formattedTime}"
                                         ),
                                         style = MaterialTheme.typography.bodyLarge.withTabularNums(),
@@ -678,17 +686,17 @@ fun PrayerScreen(
                             ) {
                                 HeroTimePill(
                                     label = schedule.imsak.nameFor(appLanguage),
-                                    value = formatNumerals(schedule.imsak.formattedTime, useArabicDigits),
+                                    value = formatPrayerTimeForUi(schedule.imsak.formattedTime, appLanguage, useArabicDigits),
                                     modifier = Modifier.weight(1f)
                                 )
                                 HeroTimePill(
                                     label = schedule.sunrise.nameFor(appLanguage),
-                                    value = formatNumerals(schedule.sunrise.formattedTime, useArabicDigits),
+                                    value = formatPrayerTimeForUi(schedule.sunrise.formattedTime, appLanguage, useArabicDigits),
                                     modifier = Modifier.weight(1f)
                                 )
                                 HeroTimePill(
                                     label = appLanguage.pick("القيام ⅓", "Qiyam ⅓", "Tahajjud ⅓"),
-                                    value = formatNumerals(schedule.lastThirdQiyam, useArabicDigits),
+                                    value = formatPrayerTimeForUi(schedule.lastThirdQiyam, appLanguage, useArabicDigits),
                                     highlight = true,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -929,7 +937,7 @@ fun PrayerScreen(
                                 FeatureUsageTracker.recordUsage(context, SmartFeatureId.MUSHAF)
                                 onOpenMushaf()
                             },
-                            icon = Icons.Rounded.AutoStories,
+                            icon = MihrabIcons.Guides,
                             label = appLanguage.pick(
                                 "متابعة المصحف (${formatNumerals(settings.lastReadPage.toString(), useArabicDigits)})",
                                 "Mushaf p.${settings.lastReadPage}",
@@ -1002,7 +1010,7 @@ fun PrayerScreen(
                                     onOpenAi(null)
                                 },
                                 icon = MihrabIcons.AiSpark,
-                                label = appLanguage.pick("المساعد الذكي", "Islamic AI", "Islomiy AI")
+                                label = appLanguage.pick("اسأل عن دينك", "Islamic Scholar", "Islomiy ilm")
                             )
                         }
                     }
@@ -1182,7 +1190,7 @@ fun PrayerScreen(
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Rounded.AutoAwesome, null, tint = glass.accentGold, modifier = Modifier.size(18.dp))
+                                    Icon(MihrabIcons.AiSpark, null, tint = glass.accentGold, modifier = Modifier.size(18.dp))
                                     Text(
                                         text = "${strings.liveVersesTitle} • ${if (currentQuote.isQuran) appLanguage.pick("آية", "Quran", "Oyat") else appLanguage.pick("حديث", "Hadith", "Hadis")}",
                                         style = MaterialTheme.typography.labelLarge,
@@ -1276,7 +1284,7 @@ fun PrayerScreen(
                                     ) {
                                         Icon(MihrabIcons.AiSpark, null, modifier = Modifier.size(15.dp))
                                         Spacer(Modifier.width(4.dp))
-                                        Text(appLanguage.pick("اسأل AI", "Ask AI", "AI dan so'rash"), maxLines = 1)
+                                        Text(appLanguage.pick("شرح وتفسير", "Tafsir & Guide", "Tafsir va izoh"), maxLines = 1)
                                     }
                                 }
                             }
@@ -1444,9 +1452,9 @@ fun PrayerScreen(
                             OutlinedButton(onClick = onOpenKhutbahAi) {
                                 Text(
                                     appLanguage.pick(
-                                        "تلخيص خطبة الجمعة بالذكاء الاصطناعي",
-                                        "Summarize Today's Khutbah with AI",
-                                        "Juma xutbasini AI bilan xulosa qilish"
+                                        "تلخيص خطبة الجمعة",
+                                        "Summarize Today's Khutbah",
+                                        "Juma xutbasini xulosa qilish"
                                     )
                                 )
                             }
@@ -1553,7 +1561,7 @@ fun PrayerScreen(
                                 if (isEntered || checked) {
                                     viewModel.togglePrayerToday(key, todayLog)
                                 } else {
-                                    val formattedEntryTime = formatNumerals(entry.formattedTime, useArabicDigits)
+                                    val formattedEntryTime = formatPrayerTimeForUi(entry.formattedTime, appLanguage, useArabicDigits)
                                     viewModel.showMessage(
                                         appLanguage.pick(
                                             "لم يدخل وقت صلاة ${entry.nameFor(appLanguage)} بعد — يدخل الساعة $formattedEntryTime",
@@ -2259,25 +2267,25 @@ fun PrayerScreen(
                                 }
                             }
                         }
+                        val iqFajr = formatPrayerTimeForUi(mosque.iqamahFajr, appLanguage, useArabicDigits)
+                        val iqDhuhr = formatPrayerTimeForUi(mosque.iqamahDhuhr, appLanguage, useArabicDigits)
+                        val iqAsr = formatPrayerTimeForUi(mosque.iqamahAsr, appLanguage, useArabicDigits)
+                        val iqMaghrib = formatPrayerTimeForUi(mosque.iqamahMaghrib, appLanguage, useArabicDigits)
+                        val iqIsha = formatPrayerTimeForUi(mosque.iqamahIsha, appLanguage, useArabicDigits)
+                        val khutbahFormatted = formatPrayerTimeForUi(mosque.jummahKhutbah, appLanguage, useArabicDigits)
                         Text(
-                            formatNumerals(
-                                appLanguage.pick(
-                                    "الإقامة: الفجر ${mosque.iqamahFajr} • الظهر ${mosque.iqamahDhuhr} • العصر ${mosque.iqamahAsr} • المغرب ${mosque.iqamahMaghrib} • العشاء ${mosque.iqamahIsha}",
-                                    "Iqamah: Fajr ${mosque.iqamahFajr} • Dhuhr ${mosque.iqamahDhuhr} • Asr ${mosque.iqamahAsr} • Maghrib ${mosque.iqamahMaghrib} • Isha ${mosque.iqamahIsha}",
-                                    "Iqoma: Bomdod ${mosque.iqamahFajr} • Peshin ${mosque.iqamahDhuhr} • Asr ${mosque.iqamahAsr} • Shom ${mosque.iqamahMaghrib} • Xufton ${mosque.iqamahIsha}"
-                                ),
-                                useArabicDigits
+                            appLanguage.pick(
+                                "الإقامة: الفجر $iqFajr • الظهر $iqDhuhr • العصر $iqAsr • المغرب $iqMaghrib • العشاء $iqIsha",
+                                "Iqamah: Fajr $iqFajr • Dhuhr $iqDhuhr • Asr $iqAsr • Maghrib $iqMaghrib • Isha $iqIsha",
+                                "Iqoma: Bomdod $iqFajr • Peshin $iqDhuhr • Asr $iqAsr • Shom $iqMaghrib • Xufton $iqIsha"
                             ),
                             style = MaterialTheme.typography.bodyMedium.withTabularNums()
                         )
                         Text(
-                            formatNumerals(
-                                appLanguage.pick(
-                                    "خطبة الجمعة: ${mosque.jummahKhutbah}",
-                                    "Jumu'ah Khutbah: ${mosque.jummahKhutbah}",
-                                    "Juma xutbasi: ${mosque.jummahKhutbah}"
-                                ),
-                                useArabicDigits
+                            appLanguage.pick(
+                                "خطبة الجمعة: $khutbahFormatted",
+                                "Jumu'ah Khutbah: $khutbahFormatted",
+                                "Juma xutbasi: $khutbahFormatted"
                             ),
                             style = MaterialTheme.typography.labelLarge,
                             color = glass.accentGold
@@ -2354,14 +2362,14 @@ fun PrayerScreen(
                         )
                         topFeatures.forEach { ranked ->
                             val icon = when (ranked.feature) {
-                                SmartFeatureId.MUSHAF -> Icons.Rounded.AutoStories
+                                SmartFeatureId.MUSHAF -> MihrabIcons.Guides
                                 SmartFeatureId.TASBIH -> MihrabIcons.TasbihBeads
                                 SmartFeatureId.ADHKAR -> Icons.Rounded.VolunteerActivism
                                 SmartFeatureId.AI_COMPANION -> MihrabIcons.AiSpark
-                                SmartFeatureId.QIBLA -> Icons.Rounded.Explore
-                                SmartFeatureId.MOSQUES -> Icons.Rounded.Mosque
-                                SmartFeatureId.KHATMAH -> Icons.Rounded.AutoStories
-                                SmartFeatureId.ZAKAT -> Icons.Rounded.Schedule
+                                SmartFeatureId.QIBLA -> MihrabIcons.Qibla
+                                SmartFeatureId.MOSQUES -> MihrabIcons.NavPrayerOutlined
+                                SmartFeatureId.KHATMAH -> MihrabIcons.Guides
+                                SmartFeatureId.ZAKAT -> MihrabIcons.Calculators
                                 SmartFeatureId.HIJRI -> Icons.Rounded.CalendarMonth
                                 SmartFeatureId.RAKAH -> MihrabIcons.RakahTimer
                             }
@@ -2700,7 +2708,15 @@ fun PrayerScreen(
             mutableStateOf(AladhanPrayerTimesClient.isAutoSyncEnabled(context))
         }
         val activeTz = remember(schedule.timeZoneId) { TimeZone.getTimeZone(schedule.timeZoneId) }
-        val activeTzBadge = remember(activeTz) { PrayerTimesEngine.formatTimeZoneOffsetBadge(activeTz) }
+        val activeTzBadge = remember(activeTz, appLanguage, useArabicDigits) {
+            formatNumerals(
+                PrayerTimesEngine.formatTimeZoneOffsetBadge(activeTz, language = appLanguage),
+                useArabicDigits
+            )
+        }
+        val activeCityLabel = remember(settings.city, appLanguage) {
+            PrayerTimesEngine.localizeCityName(settings.city, appLanguage)
+        }
         val activeSchool = AsrSchool.fromId(settings.asrSchool)
         val hasAnyManualOffset = manualOffsets.values.any { it != 0 }
 
@@ -2735,7 +2751,11 @@ fun PrayerScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                             Text(
-                                text = "${settings.city} • ${activeTz.id} ($activeTzBadge)",
+                                text = if (isArabicUi) {
+                                    "$activeCityLabel • $activeTzBadge"
+                                } else {
+                                    "$activeCityLabel • ${activeTz.id} ($activeTzBadge)"
+                                },
                                 style = MaterialTheme.typography.titleSmall.withTabularNums(),
                                 fontWeight = FontWeight.Bold
                             )
@@ -2862,8 +2882,13 @@ fun PrayerScreen(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(method.localizedName(appLanguage), style = MaterialTheme.typography.titleMedium)
-                                Text(
+                                val anglesLine = appLanguage.pick(
+                                    "الفجر ${method.fajrAngle}° • العشاء ${method.ishaIntervalMin?.let { "$it د" } ?: "${method.ishaAngle}°"}",
                                     "Fajr ${method.fajrAngle}° • Isha ${method.ishaIntervalMin?.let { "$it min" } ?: "${method.ishaAngle}°"}",
+                                    "Bomdod ${method.fajrAngle}° • Xufton ${method.ishaIntervalMin?.let { "$it daq" } ?: "${method.ishaAngle}°"}"
+                                )
+                                Text(
+                                    formatNumerals(anglesLine, useArabicDigits),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -2913,14 +2938,15 @@ fun PrayerScreen(
                         Text(label, style = MaterialTheme.typography.bodyLarge)
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = { viewModel.adjustPrayerOffset(key, -1) }) {
-                                Icon(Icons.Rounded.Remove, "Minus 1 min")
+                                Icon(Icons.Rounded.Remove, appLanguage.pick("إنقاص دقيقة", "Minus 1 min", "1 daqiqa ayirish"))
                             }
+                            val unitLabel = appLanguage.pick("د", "min", "daq")
                             Text(
-                                formatNumerals("${if (offset > 0) "+" else ""}$offset min", useArabicDigits),
+                                formatNumerals("${if (offset > 0) "+" else ""}$offset $unitLabel", useArabicDigits),
                                 style = MaterialTheme.typography.titleMedium.withTabularNums()
                             )
                             IconButton(onClick = { viewModel.adjustPrayerOffset(key, 1) }) {
-                                Icon(Icons.Rounded.Add, "Plus 1 min")
+                                Icon(Icons.Rounded.Add, appLanguage.pick("زيادة دقيقة", "Plus 1 min", "1 daqiqa qo'shish"))
                             }
                         }
                     }
@@ -2955,7 +2981,11 @@ fun PrayerScreen(
                         guide.steps.forEach { step ->
                             Text(step, style = MaterialTheme.typography.bodyMedium)
                         }
-                        Text("Source: ${guide.reference}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            appLanguage.pick("المصدر: ${guide.reference}", "Source: ${guide.reference}", "Manba: ${guide.reference}"),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
@@ -3259,7 +3289,7 @@ private fun PrayerRowItem(
                     )
                 }
                 Text(
-                    text = formatNumerals(entry.formattedTime, useArabicDigits),
+                    text = formatPrayerTimeForUi(entry.formattedTime, appLanguage, useArabicDigits),
                     style = MaterialTheme.typography.titleMedium.withTabularNums(),
                     fontWeight = FontWeight.Bold,
                     color = if (isNext) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface

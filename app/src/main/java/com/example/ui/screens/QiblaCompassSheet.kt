@@ -533,7 +533,7 @@ fun QiblaAndLocationDialogContent(
                     selected = currentCity == preset.name,
                     onClick = { onSelectCity(preset) },
                     icon = Icons.Rounded.LocationCity,
-                    label = preset.name
+                    label = if (isArabicUi) preset.nameAr else preset.name
                 )
             }
         }

@@ -128,6 +128,7 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.i18n.formatNumerals
 import com.example.data.firebase.UserSettingsDoc
+import com.example.ui.icons.MihrabIcons
 import com.example.domain.ArabicTextNormalizer
 import com.example.domain.MushafAyahItem
 import com.example.domain.MushafPageModel
@@ -542,7 +543,7 @@ fun MadinahMushafReader(
                                 },
                                 modifier = Modifier.testTag("ayah_action_ai_tafsir")
                             ) {
-                                Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(18.dp))
+                                Icon(MihrabIcons.AiSpark, null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(strings.askAiTafsir)
                             }
@@ -639,13 +640,13 @@ fun MadinahMushafReader(
                                     },
                                     modifier = Modifier.fillMaxWidth().testTag("open_full_ai_from_tafsir")
                                 ) {
-                                    Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(18.dp))
+                                    Icon(MihrabIcons.AiSpark, null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(6.dp))
                                     Text(
                                         appLanguage.pick(
-                                            "متابعة الحوار في المساعد الذكي (محفوظ في السجل)",
-                                            "Continue in AI Assistant (Saved to History)",
-                                            "AI yordamchida suhbatni davom ettirish (tarixda saqlanadi)"
+                                            "متابعة التفسير في مجلس العلم (محفوظ في السجل)",
+                                            "Continue in Scholar Companion (Saved to History)",
+                                            "Ilm majlisida davom ettirish (tarixda saqlanadi)"
                                         )
                                     )
                                 }

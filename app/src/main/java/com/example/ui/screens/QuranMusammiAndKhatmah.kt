@@ -68,6 +68,7 @@ import com.example.data.firebase.KhatmahGroupDoc
 import com.example.data.firebase.UserSettingsDoc
 import com.example.domain.QuranContentData
 import com.example.domain.RecitationCheckResult
+import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
@@ -198,9 +199,9 @@ fun AlMusammiSection(
                     )
                     Text(
                         appLanguage.pick(
-                            "إخفاء متدرج للكلمات ومدرب تجويد ذكي",
-                            "Progressive word masking & AI Tajweed coach",
-                            "So'zlarni bosqichma-bosqich yashirish va AI tajvid ustozi"
+                            "إخفاء متدرج للكلمات وتصحيح التلاوة والتجويد",
+                            "Progressive word masking & Tajweed coach",
+                            "So'zlarni bosqichma-bosqich yashirish va tajvid ustozi"
                         ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -354,9 +355,9 @@ fun AlMusammiSection(
                     },
                     enabled = spokenAttempt.isNotBlank()
                 ) {
-                    Icon(Icons.Rounded.AutoAwesome, null, modifier = Modifier.size(16.dp))
+                    Icon(MihrabIcons.AiSpark, null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text(appLanguage.pick("مدرب التجويد AI", "AI Tajweed Coach", "AI Tajvid ustozi"))
+                    Text(appLanguage.pick("تصحيح التلاوة والتجويد", "Tajweed Coach", "Tajvid ustozi"))
                 }
             }
 

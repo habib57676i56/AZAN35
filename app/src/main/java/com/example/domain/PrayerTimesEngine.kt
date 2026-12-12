@@ -190,8 +190,12 @@ data class CityPreset(
     val longitude: Double,
     val defaultMethod: CalculationMethod,
     val timeZoneId: String,
-    val defaultAsrSchool: AsrSchool = AsrSchool.STANDARD
-)
+    val defaultAsrSchool: AsrSchool = AsrSchool.STANDARD,
+    val nameAr: String = name
+) {
+    fun localizedName(language: AppLanguage): String =
+        if (language.isArabicUi) nameAr else name
+}
 
 data class RegionPrayerDefaults(
     val method: CalculationMethod,
@@ -266,31 +270,38 @@ object PrayerTimesEngine {
     private const val KAABA_LNG = 39.826206
 
     val cityPresets: List<CityPreset> = listOf(
-        CityPreset("Makkah", "Saudi Arabia", 21.4225, 39.8262, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
-        CityPreset("Madinah", "Saudi Arabia", 24.4672, 39.6112, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
-        CityPreset("Riyadh", "Saudi Arabia", 24.7136, 46.6753, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
-        CityPreset("Damascus", "Syria", 33.5138, 36.2765, CalculationMethod.EGYPTIAN, "Asia/Damascus"),
-        CityPreset("Aleppo", "Syria", 36.2021, 37.1343, CalculationMethod.EGYPTIAN, "Asia/Damascus"),
-        CityPreset("Amman", "Jordan", 31.9539, 35.9106, CalculationMethod.MWL, "Asia/Amman"),
-        CityPreset("Baghdad", "Iraq", 33.3152, 44.3661, CalculationMethod.EGYPTIAN, "Asia/Baghdad"),
-        CityPreset("Cairo", "Egypt", 30.0444, 31.2357, CalculationMethod.EGYPTIAN, "Africa/Cairo"),
-        CityPreset("Dubai", "UAE", 25.2048, 55.2708, CalculationMethod.UAE, "Asia/Dubai"),
-        CityPreset("Doha", "Qatar", 25.2854, 51.5310, CalculationMethod.QATAR, "Asia/Qatar"),
-        CityPreset("Kuwait City", "Kuwait", 29.3759, 47.9774, CalculationMethod.KUWAIT, "Asia/Kuwait"),
-        CityPreset("Tashkent", "Uzbekistan", 41.2995, 69.2401, CalculationMethod.KARACHI, "Asia/Tashkent", AsrSchool.HANAFI),
-        CityPreset("Samarkand", "Uzbekistan", 39.6542, 66.9597, CalculationMethod.KARACHI, "Asia/Samarkand", AsrSchool.HANAFI),
-        CityPreset("Istanbul", "Türkiye", 41.0082, 28.9784, CalculationMethod.DIYANET, "Europe/Istanbul"),
-        CityPreset("Ankara", "Türkiye", 39.9334, 32.8597, CalculationMethod.DIYANET, "Europe/Istanbul"),
-        CityPreset("Karachi", "Pakistan", 24.8607, 67.0011, CalculationMethod.KARACHI, "Asia/Karachi", AsrSchool.HANAFI),
-        CityPreset("Jakarta", "Indonesia", -6.2088, 106.8456, CalculationMethod.SINGAPORE, "Asia/Jakarta"),
-        CityPreset("Kuala Lumpur", "Malaysia", 3.1390, 101.6869, CalculationMethod.SINGAPORE, "Asia/Kuala_Lumpur"),
-        CityPreset("London", "United Kingdom", 51.5074, -0.1278, CalculationMethod.MWL, "Europe/London"),
-        CityPreset("Berlin", "Germany", 52.5200, 13.4050, CalculationMethod.MWL, "Europe/Berlin"),
-        CityPreset("Paris", "France", 48.8566, 2.3522, CalculationMethod.MWL, "Europe/Paris"),
-        CityPreset("New York", "United States", 40.7128, -74.0060, CalculationMethod.ISNA, "America/New_York"),
-        CityPreset("Los Angeles", "United States", 34.0522, -118.2437, CalculationMethod.ISNA, "America/Los_Angeles"),
-        CityPreset("Toronto", "Canada", 43.6532, -79.3832, CalculationMethod.ISNA, "America/Toronto")
+        CityPreset("Makkah", "Saudi Arabia", 21.4225, 39.8262, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh", nameAr = "مكة المكرمة"),
+        CityPreset("Madinah", "Saudi Arabia", 24.4672, 39.6112, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh", nameAr = "المدينة المنورة"),
+        CityPreset("Riyadh", "Saudi Arabia", 24.7136, 46.6753, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh", nameAr = "الرياض"),
+        CityPreset("Damascus", "Syria", 33.5138, 36.2765, CalculationMethod.EGYPTIAN, "Asia/Damascus", nameAr = "دمشق"),
+        CityPreset("Aleppo", "Syria", 36.2021, 37.1343, CalculationMethod.EGYPTIAN, "Asia/Damascus", nameAr = "حلب"),
+        CityPreset("Amman", "Jordan", 31.9539, 35.9106, CalculationMethod.MWL, "Asia/Amman", nameAr = "عمّان"),
+        CityPreset("Baghdad", "Iraq", 33.3152, 44.3661, CalculationMethod.EGYPTIAN, "Asia/Baghdad", nameAr = "بغداد"),
+        CityPreset("Cairo", "Egypt", 30.0444, 31.2357, CalculationMethod.EGYPTIAN, "Africa/Cairo", nameAr = "القاهرة"),
+        CityPreset("Dubai", "UAE", 25.2048, 55.2708, CalculationMethod.UAE, "Asia/Dubai", nameAr = "دبي"),
+        CityPreset("Doha", "Qatar", 25.2854, 51.5310, CalculationMethod.QATAR, "Asia/Qatar", nameAr = "الدوحة"),
+        CityPreset("Kuwait City", "Kuwait", 29.3759, 47.9774, CalculationMethod.KUWAIT, "Asia/Kuwait", nameAr = "الكويت"),
+        CityPreset("Tashkent", "Uzbekistan", 41.2995, 69.2401, CalculationMethod.KARACHI, "Asia/Tashkent", AsrSchool.HANAFI, nameAr = "طشقند"),
+        CityPreset("Samarkand", "Uzbekistan", 39.6542, 66.9597, CalculationMethod.KARACHI, "Asia/Samarkand", AsrSchool.HANAFI, nameAr = "سمرقند"),
+        CityPreset("Istanbul", "Türkiye", 41.0082, 28.9784, CalculationMethod.DIYANET, "Europe/Istanbul", nameAr = "إسطنبول"),
+        CityPreset("Ankara", "Türkiye", 39.9334, 32.8597, CalculationMethod.DIYANET, "Europe/Istanbul", nameAr = "أنقرة"),
+        CityPreset("Karachi", "Pakistan", 24.8607, 67.0011, CalculationMethod.KARACHI, "Asia/Karachi", AsrSchool.HANAFI, nameAr = "كراتشي"),
+        CityPreset("Jakarta", "Indonesia", -6.2088, 106.8456, CalculationMethod.SINGAPORE, "Asia/Jakarta", nameAr = "جاكرتا"),
+        CityPreset("Kuala Lumpur", "Malaysia", 3.1390, 101.6869, CalculationMethod.SINGAPORE, "Asia/Kuala_Lumpur", nameAr = "كوالالمبور"),
+        CityPreset("London", "United Kingdom", 51.5074, -0.1278, CalculationMethod.MWL, "Europe/London", nameAr = "لندن"),
+        CityPreset("Berlin", "Germany", 52.5200, 13.4050, CalculationMethod.MWL, "Europe/Berlin", nameAr = "برلين"),
+        CityPreset("Paris", "France", 48.8566, 2.3522, CalculationMethod.MWL, "Europe/Paris", nameAr = "باريس"),
+        CityPreset("New York", "United States", 40.7128, -74.0060, CalculationMethod.ISNA, "America/New_York", nameAr = "نيويورك"),
+        CityPreset("Los Angeles", "United States", 34.0522, -118.2437, CalculationMethod.ISNA, "America/Los_Angeles", nameAr = "لوس أنجلوس"),
+        CityPreset("Toronto", "Canada", 43.6532, -79.3832, CalculationMethod.ISNA, "America/Toronto", nameAr = "تورونتو")
     )
+
+    fun localizeCityName(city: String, language: AppLanguage): String {
+        val clean = city.trim()
+        if (!language.isArabicUi) return clean
+        val preset = cityPresets.firstOrNull { it.name.equals(clean, ignoreCase = true) }
+        return preset?.nameAr ?: clean
+    }
 
     fun suggestRegionDefaults(countryCode: String): RegionPrayerDefaults {
         return when (countryCode.trim().uppercase()) {
@@ -357,13 +368,18 @@ object PrayerTimesEngine {
         return TimeZone.getDefault()
     }
 
-    fun formatTimeZoneOffsetBadge(tz: TimeZone, atMillis: Long = System.currentTimeMillis()): String {
+    fun formatTimeZoneOffsetBadge(
+        tz: TimeZone,
+        atMillis: Long = System.currentTimeMillis(),
+        language: AppLanguage = AppLanguage.ENGLISH
+    ): String {
         val offsetMin = tz.getOffset(atMillis) / 60_000
         val sign = if (offsetMin >= 0) "+" else "-"
         val absMin = abs(offsetMin)
         val h = absMin / 60
         val m = absMin % 60
-        return if (m == 0) "UTC$sign$h" else String.format("UTC%s%d:%02d", sign, h, m)
+        val rawOffset = if (m == 0) "$sign$h" else String.format("%s%d:%02d", sign, h, m)
+        return if (language.isArabicUi) "توقيت $rawOffset" else "UTC$rawOffset"
     }
 
     fun computeQiblaBearing(latitude: Double, longitude: Double): Double {

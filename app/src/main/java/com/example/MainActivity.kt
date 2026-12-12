@@ -767,8 +767,8 @@ private fun AuthenticatedMihrabShell(
                                                     Surface(
                                                         shape = CircleShape,
                                                         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
-                                                        border = BorderStroke(1.dp, glass.glassBorder),
-                                                        modifier = Modifier.size(36.dp)
+                                                        border = BorderStroke(1.dp, glass.accentGold.copy(alpha = 0.45f)),
+                                                        modifier = Modifier.size(38.dp)
                                                     ) {
                                                         Box(contentAlignment = Alignment.Center) {
                                                             Icon(
@@ -815,7 +815,7 @@ private fun AuthenticatedMihrabShell(
                                             },
                                             colors = TopAppBarDefaults.topAppBarColors(containerColor = glass.dockBackground)
                                         )
-                                        HorizontalDivider(color = glass.glassBorder, thickness = 0.8.dp)
+                                        HorizontalDivider(color = glass.accentGold.copy(alpha = 0.24f), thickness = 0.8.dp)
                                     }
                                 },
                                 bottomBar = {

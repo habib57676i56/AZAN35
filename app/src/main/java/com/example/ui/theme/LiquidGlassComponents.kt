@@ -319,8 +319,9 @@ fun LiquidGlassPill(
 }
 
 /**
- * Floating pill-shaped frosted glass Bottom Navigation Dock with spring tap indicator
- * and safe navigation bar inset handling.
+ * Architectural Sanctuary Bottom Navigation Bar with champagne-gold crown border,
+ * sculpted top Mihrab jewel indicator on the active tab, bespoke icon emphasis,
+ * and strict navigation bar inset padding.
  */
 @Composable
 fun FloatingLiquidGlassDock(
@@ -330,35 +331,48 @@ fun FloatingLiquidGlassDock(
     modifier: Modifier = Modifier
 ) {
     val glass = LocalLiquidGlassPalette.current
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 14.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center
+    val activeAccent = if (glass.isDark) glass.accentGold else MaterialTheme.colorScheme.primary
+    val inactiveTint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f)
+    val crownLineColor = if (glass.isDark) {
+        glass.accentGold.copy(alpha = 0.36f)
+    } else {
+        MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+    }
+
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        color = glass.dockBackground,
+        shadowElevation = if (glass.isDark) 16.dp else 10.dp
     ) {
-        Surface(
-            modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
-            shape = RoundedCornerShape(32.dp),
-            color = glass.dockBackground,
-            shadowElevation = if (glass.isDark) 12.dp else 8.dp,
-            border = BorderStroke(1.dp, glass.glassBorder)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .drawWithContent {
+                    drawContent()
+                    drawLine(
+                        brush = Brush.horizontalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                crownLineColor,
+                                glass.accentGold.copy(alpha = if (glass.isDark) 0.55f else 0.42f),
+                                crownLineColor,
+                                Color.Transparent
+                            )
+                        ),
+                        start = Offset(size.width * 0.04f, 0.8.dp.toPx()),
+                        end = Offset(size.width * 0.96f, 0.8.dp.toPx()),
+                        strokeWidth = 1.2.dp.toPx()
+                    )
+                }
+                .navigationBarsPadding(),
+            contentAlignment = Alignment.Center
         ) {
             Row(
                 modifier = Modifier
+                    .widthIn(max = 600.dp)
                     .fillMaxWidth()
-                    .drawWithContent {
-                        drawContent()
-                        drawLine(
-                            brush = Brush.horizontalGradient(
-                                listOf(Color.Transparent, glass.specularHighlight, Color.Transparent)
-                            ),
-                            start = Offset(size.width * 0.1f, 1.dp.toPx()),
-                            end = Offset(size.width * 0.9f, 1.dp.toPx()),
-                            strokeWidth = 1.dp.toPx()
-                        )
-                    }
-                    .padding(horizontal = 6.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 4.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -369,7 +383,7 @@ fun FloatingLiquidGlassDock(
                     val scale by animateFloatAsState(
                         targetValue = when {
                             pressed -> 0.92f
-                            isSelected -> 1.03f
+                            isSelected -> 1.04f
                             else -> 1f
                         },
                         animationSpec = spring(
@@ -378,13 +392,21 @@ fun FloatingLiquidGlassDock(
                         ),
                         label = "dockItemScale"
                     )
-                    val indicatorColor by animateColorAsState(
-                        targetValue = if (isSelected) glass.dockActiveIndicator else Color.Transparent,
-                        animationSpec = tween(240, easing = SacredEaseOutExpo),
-                        label = "dockIndicator"
+                    val liftPx by animateFloatAsState(
+                        targetValue = if (isSelected) -3f else 0f,
+                        animationSpec = spring(
+                            dampingRatio = Spring.DampingRatioNoBouncy,
+                            stiffness = Spring.StiffnessMedium
+                        ),
+                        label = "dockLift"
+                    )
+                    val glowAlpha by animateFloatAsState(
+                        targetValue = if (isSelected) 1f else 0f,
+                        animationSpec = tween(260, easing = SacredEaseOutExpo),
+                        label = "dockGlow"
                     )
                     val tint by animateColorAsState(
-                        targetValue = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                        targetValue = if (isSelected) activeAccent else inactiveTint,
                         animationSpec = tween(220),
                         label = "dockTint"
                     )
@@ -392,31 +414,69 @@ fun FloatingLiquidGlassDock(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .graphicsLayer {
-                                scaleX = scale
-                                scaleY = scale
-                            }
-                            .clip(RoundedCornerShape(24.dp))
-                            .background(indicatorColor)
+                            .clip(RoundedCornerShape(18.dp))
                             .clickable(
                                 interactionSource = interactionSource,
                                 indication = androidx.compose.material3.ripple(bounded = true),
                                 onClick = { onSelectTab(idx) }
                             )
-                            .padding(vertical = 8.dp, horizontal = 4.dp)
+                            .padding(top = 2.dp, bottom = 6.dp, start = 2.dp, end = 2.dp)
                             .testTag("nav_tab_$idx"),
-                        contentAlignment = Alignment.Center
+                        contentAlignment = Alignment.TopCenter
                     ) {
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                            verticalArrangement = Arrangement.spacedBy(3.dp),
+                            modifier = Modifier.padding(top = 4.dp)
                         ) {
-                            Icon(
-                                imageVector = if (isSelected) filledIcon else outlinedIcon,
-                                contentDescription = label,
-                                tint = tint,
-                                modifier = Modifier.size(22.dp)
+                            // Top sculpted gold-emerald arch jewel indicator for active tab
+                            Box(
+                                modifier = Modifier
+                                    .width(if (isSelected) 28.dp else 0.dp)
+                                    .height(3.dp)
+                                    .clip(CircleShape)
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            listOf(
+                                                activeAccent.copy(alpha = 0.5f * glowAlpha),
+                                                glass.accentGold.copy(alpha = glowAlpha),
+                                                activeAccent.copy(alpha = 0.5f * glowAlpha)
+                                            )
+                                        )
+                                    )
                             )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier
+                                    .size(34.dp)
+                                    .graphicsLayer {
+                                        scaleX = scale
+                                        scaleY = scale
+                                        translationY = liftPx
+                                    }
+                            ) {
+                                if (glowAlpha > 0.02f) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(34.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                Brush.radialGradient(
+                                                    colors = listOf(
+                                                        activeAccent.copy(alpha = 0.16f * glowAlpha),
+                                                        Color.Transparent
+                                                    )
+                                                )
+                                            )
+                                    )
+                                }
+                                Icon(
+                                    imageVector = if (isSelected) filledIcon else outlinedIcon,
+                                    contentDescription = label,
+                                    tint = tint,
+                                    modifier = Modifier.size(22.dp)
+                                )
+                            }
                             Text(
                                 text = label,
                                 style = MaterialTheme.typography.labelSmall,

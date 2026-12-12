@@ -7,4 +7,6 @@
     <string name="shortcut_quran_long">فتح مصحف المدينة</string>
     <string name="shortcut_tasbih_short">المسبحة</string>
     <string name="shortcut_tasbih_long">المسبحة الرقمية والأذكار</string>
+    <string name="shortcut_ai_short">العلم</string>
+    <string name="shortcut_ai_long">مجلس العلم والتفسير</string>
 </resources>

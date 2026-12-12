@@ -166,7 +166,7 @@ fun stringsFor(language: AppLanguage): LocalizedStrings = when (language) {
         hijriCalendar = "التقويم",
         ramadanMode = "رمضان",
         knowledgeHub = "المكتبة",
-        askAiCompanion = "المساعد الإسلامي الذكي",
+        askAiCompanion = "مجلس العلم والتفسير",
         zakatCalculator = "الزكاة",
         inheritanceCalculator = "المواريث",
         pilgrimGuide = "الحج والعمرة",
@@ -193,7 +193,7 @@ fun stringsFor(language: AppLanguage): LocalizedStrings = when (language) {
         rubLabel = "الربع",
         sajdahMarker = "سجدة تلاوة",
         playFromAyah = "تشغيل من هذه الآية",
-        askAiTafsir = "اسأل الذكاء الاصطناعي عن التفسير",
+        askAiTafsir = "التفسير وبيان الآية",
         copyAyah = "نسخ الآية",
         shareAyah = "مشاركة",
         bookmarkAyah = "حفظ علامة",
@@ -210,11 +210,11 @@ fun stringsFor(language: AppLanguage): LocalizedStrings = when (language) {
         copiedToast = "تم نسخ الآية الكريمة",
         networkErrorFallback = "تعذر تحميل الصفحة من الشبكة؛ تأكد من الاتصال أو حمل المصحف محلياً.",
         resumeLastRead = "متابعة القراءة",
-        aiAssistantTitle = "المساعد الإسلامي الذكي",
+        aiAssistantTitle = "مجلس العلم والتفسير",
         aiChatTab = "الحوار والتفسير",
         aiQuizTab = "مدرّب الحفظ والمتشابهات",
         aiClearHistory = "مسح السجل",
-        aiDisabledNotice = "تم تعطيل المساعد الذكي مؤقتاً من لوحة الإدارة.",
+        aiDisabledNotice = "خدمة الفتوى والتفسير موقوفة مؤقتاً من الإدارة.",
         adhanSettingsTitle = "الأذان المخصص والمؤذنون",
         chooseAdhanVoice = "اختر صوت المؤذن",
         uploadCustomAdhan = "اختيار ملف أذان من الجهاز",
@@ -229,24 +229,24 @@ fun stringsFor(language: AppLanguage): LocalizedStrings = when (language) {
         adminTabReciters = "القراء",
         adminTabAdhkar = "الأذكار",
         adminTabAdhan = "الأذان",
-        adminTabAiControl = "الذكاء الاصطناعي",
+        adminTabAiControl = "إعدادات التفسير",
         adminTabOperations = "العمليات والنسخ",
         adminSaveChanges = "حفظ التغييرات السحابية",
         adminSeedDefaults = "مزامنة الافتراضيات للسحابة",
-        adminExportBackup = "تصدير نسخة JSON كاملة",
-        adminImportBackup = "استيراد نسخة JSON",
-        aiRateLimitReached = "بلغت الحد اليومي المسموح لطلبات المساعد الذكي. حاول غداً.",
+        adminExportBackup = "تصدير نسخة احتياطية كاملة",
+        adminImportBackup = "استيراد نسخة احتياطية",
+        aiRateLimitReached = "بلغت الحد اليومي المسموح للاستفسارات. حاول غداً.",
         maintenanceNoticeTitle = "صيانة مجدولة",
         maintenanceNoticeBody = "بعض الخدمات السحابية في وضع الصيانة حالياً مع بقاء المصحف والأذكار المحلية متاحة.",
         detectMyLocation = "تحديد موقعي الآن",
         locatingGps = "جارٍ تحديد الموقع بدقة...",
         nearbyMosquesTitle = "المساجد القريبة منك",
         liveVersesTitle = "آيات وأحاديث متجددة",
-        smartShortcutsTitle = "اختصاراتك الذكية",
+        smartShortcutsTitle = "الوصول السريع",
         persistentPrayerBarTitle = "مواقيت الصلاة الدائمة في الإشعارات",
         persistentPrayerBarDesc = "عرض أوقات الصلوات الخمس والصلاة القادمة باستمرار في لوحة إشعارات الهاتف",
         pinShortcutsTitle = "تثبيت اختصارات الشاشة الرئيسية",
-        appCheckDebugTitle = "رمز تصحيح Firebase App Check"
+        appCheckDebugTitle = "رمز التحقق للتطوير"
     )
 
     AppLanguage.ENGLISH -> LocalizedStrings(
@@ -507,4 +507,21 @@ fun formatNumerals(input: String, useIndic: Boolean): String {
         }
     }
     return sb.toString()
+}
+
+fun formatPrayerTimeForUi(
+    formattedTime: String,
+    language: AppLanguage,
+    useArabicDigits: Boolean
+): String {
+    val localizedPeriod = if (language.isArabicUi) {
+        formattedTime
+            .replace(" AM", " ص")
+            .replace(" PM", " م")
+            .replace("AM", "ص")
+            .replace("PM", "م")
+    } else {
+        formattedTime
+    }
+    return formatNumerals(localizedPeriod, useArabicDigits)
 }

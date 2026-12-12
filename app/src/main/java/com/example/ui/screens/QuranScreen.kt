@@ -94,7 +94,7 @@ fun QuranScreen(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         val tabs = listOf(
-            strings.mushafReader to Icons.Rounded.AutoStories,
+            strings.mushafReader to MihrabIcons.NavQuranOutlined,
             strings.alMusammi to Icons.Rounded.Mic,
             strings.khatmahPlan to Icons.Rounded.CheckCircle,
             strings.bookmarksLabel to MihrabIcons.Bookmark

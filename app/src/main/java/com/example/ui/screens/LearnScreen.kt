@@ -172,10 +172,10 @@ fun LearnScreen(
 
     val learnTabs = remember(strings, appLanguage, appOperations.videosEnabled) {
         buildList {
-            add(Triple("${strings.hijriCalendar} & ${strings.ramadanMode}", Icons.Rounded.CalendarMonth, 0))
+            add(Triple(appLanguage.pick("التقويم ورمضان", "${strings.hijriCalendar} & ${strings.ramadanMode}", "Taqvim va Ramazon"), Icons.Rounded.CalendarMonth, 0))
             add(Triple(strings.knowledgeHub, MihrabIcons.ScholarBook, 1))
             add(Triple(appLanguage.pick("القاعدة النورانية", "Al-Noorania", "Al-Nuroniyya"), Icons.Rounded.RecordVoiceOver, 2))
-            add(Triple(strings.askAiCompanion, Icons.Rounded.Psychology, 3))
+            add(Triple(strings.askAiCompanion, MihrabIcons.AiSpark, 3))
             if (appOperations.videosEnabled) {
                 add(Triple(appLanguage.pick("الفيديوهات", "Videos", "Videolar"), Icons.Rounded.OndemandVideo, 4))
             }
@@ -873,13 +873,11 @@ private fun AskAiAndKhutbahContent(
                             Column {
                                 Text(strings.aiAssistantTitle, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                                 Text(
-                                    text = "${aiConfig.modelName} • ${
-                                        appLanguage.pick(
-                                            "محفوظ تلقائياً في سحابتك",
-                                            "History synced to cloud",
-                                            "Tarix bulutda saqlanadi"
-                                        )
-                                    }",
+                                    text = appLanguage.pick(
+                                        "إجابات موثقة من القرآن والسنة • سجل محفوظ",
+                                        "Authentic Quran & Sunnah guidance • Cloud history",
+                                        "Qur'on va Sunnat asosida • Bulutli tarix"
+                                    ),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -896,7 +894,7 @@ private fun AskAiAndKhutbahContent(
                         LiquidGlassPill(
                             selected = aiSubMode == 0,
                             onClick = { aiSubMode = 0 },
-                            icon = Icons.Rounded.MenuBook,
+                            icon = MihrabIcons.ScholarBook,
                             label = strings.aiChatTab,
                             modifier = Modifier.testTag("ai_mode_chat")
                         )
@@ -982,7 +980,7 @@ private fun AskAiAndKhutbahContent(
                                                     text = if (isUser) {
                                                         appLanguage.pick("سؤالك", "You", "Savolingiz")
                                                     } else {
-                                                        appLanguage.pick("المساعد الإسلامي", "Mihrab AI", "Mihrob AI")
+                                                        appLanguage.pick("مجلس العلم", "Mihrab Scholar", "Mihrob ilmi")
                                                     },
                                                     style = MaterialTheme.typography.labelMedium,
                                                     fontWeight = FontWeight.Bold,
@@ -1095,7 +1093,7 @@ private fun AskAiAndKhutbahContent(
                         ) {
                             Icon(Icons.AutoMirrored.Rounded.Send, null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text(appLanguage.pick("إرسال للمساعد الذكي", "Ask Islamic AI", "Islomiy AI dan so'rash"))
+                            Text(appLanguage.pick("إرسال السؤال", "Ask Question", "Savol yuborish"))
                         }
                     } else {
                         Text(

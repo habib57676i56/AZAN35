@@ -201,7 +201,7 @@ fun ToolsScreen(
         appLanguage.pick("الحاسبات الشرعية", "Calculators", "Hisoblagichlar") to MihrabIcons.Calculators,
         appLanguage.pick(strings.pilgrimGuide, "${strings.pilgrimGuide} & Charity", "Haj va Sadaqa") to MihrabIcons.KaabaCube,
         strings.settingsPrivacy to MihrabIcons.Settings,
-        appLanguage.pick("الدعم وعن أسامة", "Support & About", "Yordam va Haqida") to Icons.Rounded.SupportAgent
+        appLanguage.pick("الدعم وعن أسامة", "Support & About", "Yordam va Haqida") to MihrabIcons.SupportCrescent
     )
 
     val authUser = remember { runCatching { Firebase.auth.currentUser }.getOrNull() }
@@ -574,7 +574,7 @@ private fun GoogleProfileCard(
                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 2.dp),
                     modifier = Modifier.testTag("quick_open_support_button")
                 ) {
-                    Icon(Icons.Rounded.SupportAgent, null, modifier = Modifier.size(15.dp))
+                    Icon(MihrabIcons.SupportCrescent, null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(
                         text = appLanguage.pick("الدعم وعن أسامة", "Support & About", "Yordam"),
@@ -621,7 +621,7 @@ private fun SupportAndAboutSection(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                Icon(Icons.Rounded.SupportAgent, null, tint = MaterialTheme.colorScheme.primary)
+                Icon(MihrabIcons.SupportCrescent, null, tint = MaterialTheme.colorScheme.primary)
                 Text(
                     text = appLanguage.pick(
                         "التواصل مع الدعم الفني",
@@ -1503,6 +1503,7 @@ private fun SettingsAndPrivacySection(
         }
 
         // 1. GPS Location & Prayer Precision Control
+        val useArabicDigits = useIndic && appLanguage.isArabicUi
         val activeTz = remember(settings.prayerTimeZoneId, settings.city, settings.latitude, settings.longitude, prayerPrecisionVersion) {
             PrayerTimesEngine.resolveTimeZone(
                 prayerTimeZoneId = settings.prayerTimeZoneId,
@@ -1511,7 +1512,15 @@ private fun SettingsAndPrivacySection(
                 longitude = settings.longitude
             )
         }
-        val activeTzBadge = remember(activeTz) { PrayerTimesEngine.formatTimeZoneOffsetBadge(activeTz) }
+        val activeTzBadge = remember(activeTz, appLanguage, useArabicDigits) {
+            formatNumerals(
+                PrayerTimesEngine.formatTimeZoneOffsetBadge(activeTz, language = appLanguage),
+                useArabicDigits
+            )
+        }
+        val localizedCity = remember(settings.city, appLanguage) {
+            PrayerTimesEngine.localizeCityName(settings.city, appLanguage)
+        }
         val activeMethod = CalculationMethod.fromId(settings.calculationMethod)
         val activeSchool = AsrSchool.fromId(settings.asrSchool)
         LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
@@ -1528,13 +1537,16 @@ private fun SettingsAndPrivacySection(
                 )
             }
             Text(
-                text = "${settings.city} (${String.format(Locale.US, "%.3f", settings.latitude)}, ${String.format(Locale.US, "%.3f", settings.longitude)})",
+                text = formatNumerals(
+                    "$localizedCity (${String.format(Locale.US, "%.3f", settings.latitude)}, ${String.format(Locale.US, "%.3f", settings.longitude)})",
+                    useArabicDigits
+                ),
                 style = MaterialTheme.typography.bodyMedium.withTabularNums(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
             Text(
                 text = appLanguage.pick(
-                    "المنطقة الزمنية: ${activeTz.id} ($activeTzBadge) • ${activeMethod.localizedName(appLanguage)}",
+                    "المنطقة الزمنية: $activeTzBadge • ${activeMethod.localizedName(appLanguage)}",
                     "Timezone: ${activeTz.id} ($activeTzBadge) • ${activeMethod.localizedName(appLanguage)}",
                     "Vaqt mintaqasi: ${activeTz.id} ($activeTzBadge) • ${activeMethod.localizedName(appLanguage)}"
                 ),
@@ -1881,7 +1893,7 @@ private fun SettingsAndPrivacySection(
 
             val currentScale = settings.fontScale.toFloat().coerceIn(0.85f, 1.35f)
             Text(
-                text = "${strings.fontScaleLabel}: ${(currentScale * 100).roundToInt()}%",
+                text = formatNumerals("${strings.fontScaleLabel}: ${(currentScale * 100).roundToInt()}%", useArabicDigits),
                 style = MaterialTheme.typography.labelLarge.withTabularNums()
             )
             Slider(
@@ -1947,12 +1959,13 @@ private fun SettingsAndPrivacySection(
             }
         }
 
-        // 5. Firebase App Check Debug Token Inspector & Custom Override (for Debug APKs & AI Studio/GitHub builds)
-        LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Rounded.VerifiedUser, null, tint = BurnishedGold)
-                Text(strings.appCheckDebugTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            }
+        // 5. Developer Diagnostics (visible strictly to Super Admins)
+        if (isSuperAdmin) {
+            LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Icon(Icons.Rounded.VerifiedUser, null, tint = BurnishedGold)
+                    Text(strings.appCheckDebugTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                }
             Text(
                 text = appLanguage.pick(
                     "لحل خطأ (Firebase App Check token is invalid) عند تشغيل الذكاء الاصطناعي في نسخة التصحيح (Debug APK)، انسخ هذا الرمز وسجّله في Firebase Console ← App Check ← Apps ← Manage debug tokens.",
@@ -2040,6 +2053,7 @@ private fun SettingsAndPrivacySection(
             if (!tokenStatusMsg.isNullOrBlank()) {
                 Text(tokenStatusMsg!!, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.primary)
             }
+            }
         }
 
         // 6. Support Contact & About Osama (also mirrored in Settings tab for easy scrolling)
@@ -2067,7 +2081,7 @@ private fun SettingsAndPrivacySection(
             ) {
                 Icon(Icons.Rounded.Download, null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(appLanguage.pick("تصدير بياناتي (JSON)", "Export My Worship Data (JSON)", "Ma'lumotlarni eksport qilish (JSON)"))
+                Text(appLanguage.pick("تصدير بياناتي", "Export My Worship Data", "Ma'lumotlarni eksport qilish"))
             }
             OutlinedButton(
                 onClick = onSignOut,
