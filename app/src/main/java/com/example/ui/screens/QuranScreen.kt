@@ -64,6 +64,8 @@ fun QuranScreen(
     appOperations: AppOperationsConfig = AppOperationsConfig(),
     initialSubTab: Int = 0,
     subTabTriggerNonce: Int = 0,
+    isEffectivePremium: Boolean = false,
+    onOpenPremium: () -> Unit = {},
     onOpenAiAssistant: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -138,6 +140,9 @@ fun QuranScreen(
                         onExternalPageConsumed = { externalTargetPage = null },
                         quranAudioEnabled = appOperations.quranAudioEnabled,
                         aiAssistantEnabled = appOperations.aiAssistantEnabled,
+                        isEffectivePremium = isEffectivePremium,
+                        bulkAudioGated = appOperations.premiumPaywallEnabled && appOperations.premiumGateBulkAudio,
+                        onOpenPremium = onOpenPremium,
                         onOpenAiAssistant = onOpenAiAssistant
                     )
                 }
@@ -174,6 +179,9 @@ fun QuranScreen(
                                 groupsState = groupsState,
                                 viewModel = viewModel,
                                 familyKhatmahEnabled = appOperations.familyKhatmahEnabled,
+                                isEffectivePremium = isEffectivePremium,
+                                createKhatmahGated = appOperations.premiumPaywallEnabled && appOperations.premiumGateCreateKhatmah,
+                                onOpenPremium = onOpenPremium,
                                 appLanguage = appLanguage,
                                 strings = strings
                             )

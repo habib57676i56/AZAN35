@@ -87,6 +87,7 @@ import com.example.core.hardware.RemoteBannerImage
 import com.example.core.hardware.encodeCompressedBannerBitmapFromUri
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
+import com.example.core.i18n.premiumStringsFor
 import com.example.data.firebase.AdminAccess
 import com.example.data.firebase.AiRuntimeConfig
 import com.example.data.firebase.AppOperationsConfig
@@ -219,7 +220,8 @@ fun AdminDashboardScreen(
         strings.adminTabAdhan to MihrabIcons.BroadcastBanner,
         strings.adminTabAiControl to MihrabIcons.AiSpark,
         strings.adminTabOperations to MihrabIcons.FeatureFlags,
-        appLanguage.pick("الفيديوهات", "Videos", "Videolar") to MihrabIcons.IslamicVideos
+        appLanguage.pick("الفيديوهات", "Videos", "Videolar") to MihrabIcons.IslamicVideos,
+        appLanguage.pick("بريميوم", "Premium", "Premium") to MihrabIcons.PremiumCrown
     )
 
     SacredAmbientCanvas {
@@ -417,6 +419,7 @@ fun AdminDashboardScreen(
                         onSetUserVerified = { uid, v -> adminViewModel.setUserVerified(uid, v) },
                         onSetUserSuspended = { uid, s -> adminViewModel.setUserSuspended(uid, s) },
                         onSetUserAdminRole = { uid, makeAdmin -> adminViewModel.setUserAdminRole(uid, makeAdmin) },
+                        onSetUserPremium = { uid, active -> adminViewModel.setUserPremium(uid, active) },
                         onExportBackup = { adminViewModel.exportFullDatabaseBackup() },
                         onImportBackup = { importBackupLauncher.launch(arrayOf("application/json", "text/*")) }
                     )
@@ -426,6 +429,12 @@ fun AdminDashboardScreen(
                         strings = strings,
                         onUpsert = { adminViewModel.upsertVideo(it) },
                         onDelete = { adminViewModel.deleteVideo(it) }
+                    )
+                    7 -> AdminPremiumControlTab(
+                        initialOps = appOps,
+                        appLanguage = appLanguage,
+                        strings = strings,
+                        onSaveOperations = { adminViewModel.saveAppOperations(it) }
                     )
                 }
             }
@@ -676,6 +685,7 @@ private fun AppOperationsTab(
     onSetUserVerified: (String, Boolean) -> Unit,
     onSetUserSuspended: (String, Boolean) -> Unit,
     onSetUserAdminRole: (String, Boolean) -> Unit,
+    onSetUserPremium: (String, Boolean) -> Unit,
     onExportBackup: () -> Unit,
     onImportBackup: () -> Unit
 ) {
@@ -1273,6 +1283,22 @@ private fun AppOperationsTab(
                             )
                         }
                     }
+                    if (u.premiumActive && !isTargetAdmin) {
+                        Surface(shape = CircleShape, color = BurnishedGold.copy(alpha = 0.16f)) {
+                            val planSuffix = if (u.premiumSource == "ADMIN_GRANT") {
+                                appLanguage.pick("VIP • منحة الإدارة", "VIP • Admin Grant", "VIP • Admin")
+                            } else {
+                                "Google Play • ${u.premiumPlanId.ifBlank { "PLUS" }}"
+                            }
+                            Text(
+                                planSuffix,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = BurnishedGold,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                            )
+                        }
+                    }
                     if (u.accountSuspended) {
                         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.error.copy(alpha = 0.16f)) {
                             Text(
@@ -1303,6 +1329,21 @@ private fun AppOperationsTab(
                             },
                             modifier = Modifier.testTag("verify_user_btn_${u.userId}")
                         )
+
+                        if (u.adminRole != "ADMIN") {
+                            LiquidGlassPill(
+                                selected = u.premiumActive,
+                                onClick = { onSetUserPremium(u.userId, !u.premiumActive) },
+                                icon = MihrabIcons.PremiumCrown,
+                                activeColor = BurnishedGold,
+                                label = if (u.premiumActive) {
+                                    appLanguage.pick("سحب VIP بريميوم", "Revoke VIP", "VIP ni olish")
+                                } else {
+                                    appLanguage.pick("منح VIP بريميوم", "Grant VIP", "VIP berish")
+                                },
+                                modifier = Modifier.testTag("premium_user_btn_${u.userId}")
+                            )
+                        }
 
                         if (!isSelf) {
                             LiquidGlassPill(
@@ -1393,6 +1434,178 @@ private fun AppOperationsTab(
                 }
             }
         )
+    }
+}
+
+@Composable
+private fun AdminPremiumControlTab(
+    initialOps: AppOperationsConfig,
+    appLanguage: AppLanguage,
+    strings: LocalizedStrings,
+    onSaveOperations: (AppOperationsConfig) -> Unit
+) {
+    val glass = LocalLiquidGlassPalette.current
+    val ps = remember(appLanguage) { premiumStringsFor(appLanguage) }
+    var ops by remember(initialOps) { mutableStateOf(initialOps) }
+
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        item {
+            LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(MihrabIcons.PremiumCrown, null, tint = BurnishedGold)
+                        Column {
+                            Text(
+                                text = ps.brandTitle,
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = appLanguage.pick(
+                                    "إدارة باقات Google Play وبوابات المزايا المدفوعة",
+                                    "Manage Play Billing SKUs, display pricing & Premium gates",
+                                    "Google Play tariflari va Premium funksiyalar boshqaruvi"
+                                ),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                    }
+                    Switch(
+                        checked = ops.premiumPaywallEnabled,
+                        onCheckedChange = { ops = ops.copy(premiumPaywallEnabled = it) },
+                        modifier = Modifier.testTag("admin_premium_master_switch")
+                    )
+                }
+
+                HorizontalDivider(color = glass.glassBorder)
+
+                Text(
+                    text = appLanguage.pick(
+                        "معرّفات منتجات Google Play Console (SKU IDs)",
+                        "Google Play Console Product SKUs",
+                        "Google Play mahsulot identifikatorlari (SKU)"
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                OutlinedTextField(
+                    value = ops.premiumMonthlySku,
+                    onValueChange = { ops = ops.copy(premiumMonthlySku = it.trim()) },
+                    label = { Text(appLanguage.pick("معرّف الاشتراك الشهري (SUBS)", "Monthly Subscription SKU", "Oylik obuna SKU")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = ops.premiumYearlySku,
+                    onValueChange = { ops = ops.copy(premiumYearlySku = it.trim()) },
+                    label = { Text(appLanguage.pick("معرّف الاشتراك السنوي (SUBS)", "Yearly Subscription SKU", "Yillik obuna SKU")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+                OutlinedTextField(
+                    value = ops.premiumLifetimeSku,
+                    onValueChange = { ops = ops.copy(premiumLifetimeSku = it.trim()) },
+                    label = { Text(appLanguage.pick("معرّف عضوية مدى الحياة (INAPP)", "Lifetime One-Time SKU", "Umrbod a'zolik SKU")) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                HorizontalDivider(color = glass.glassBorder)
+
+                Text(
+                    text = appLanguage.pick(
+                        "الأسعار الافتراضية المعروضة قبل تحميل Play Store",
+                        "Fallback Display Prices (overridden by live Play prices)",
+                        "Zaxira narx yorliqlari"
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = ops.premiumMonthlyPriceLabel,
+                        onValueChange = { ops = ops.copy(premiumMonthlyPriceLabel = it) },
+                        label = { Text(ps.planMonthlyTitle) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = ops.premiumYearlyPriceLabel,
+                        onValueChange = { ops = ops.copy(premiumYearlyPriceLabel = it) },
+                        label = { Text(ps.planYearlyTitle) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    OutlinedTextField(
+                        value = ops.premiumLifetimePriceLabel,
+                        onValueChange = { ops = ops.copy(premiumLifetimePriceLabel = it) },
+                        label = { Text(ps.planLifetimeTitle) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                HorizontalDivider(color = glass.glassBorder)
+
+                Text(
+                    text = appLanguage.pick(
+                        "الحصة اليومية المجانية للذكاء الاصطناعي: ${ops.premiumFreeAiDailyLimit} طلبات/يوم",
+                        "Free Tier Daily AI Limit: ${ops.premiumFreeAiDailyLimit} requests/day",
+                        "Bepul kunlik AI limiti: ${ops.premiumFreeAiDailyLimit} so'rov/kun"
+                    ),
+                    style = MaterialTheme.typography.titleMedium.withTabularNums(),
+                    fontWeight = FontWeight.SemiBold
+                )
+                Slider(
+                    value = ops.premiumFreeAiDailyLimit.coerceIn(1, 20).toFloat(),
+                    onValueChange = { ops = ops.copy(premiumFreeAiDailyLimit = it.roundToInt().coerceIn(1, 20)) },
+                    valueRange = 1f..20f,
+                    steps = 18
+                )
+
+                HorizontalDivider(color = glass.glassBorder)
+
+                Text(
+                    text = appLanguage.pick(
+                        "بوابات مزايا محراب بريميوم (تبقى العبادات الأساسية مجانية دائماً)",
+                        "Premium Feature Gates (Core Worship Always Stays Free)",
+                        "Premium funksiya cheklovlari (Asosiy ibodatlar doim bepul)"
+                    ),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                FlagSwitchRow(ps.perkAiTitle, ops.premiumGateAiUnlimited) { ops = ops.copy(premiumGateAiUnlimited = it) }
+                FlagSwitchRow(ps.perkAudioTitle, ops.premiumGateBulkAudio) { ops = ops.copy(premiumGateBulkAudio = it) }
+                FlagSwitchRow(ps.perkThemesTitle, ops.premiumGateRoyalThemes) { ops = ops.copy(premiumGateRoyalThemes = it) }
+                FlagSwitchRow(ps.perkKhatmahTitle, ops.premiumGateCreateKhatmah) { ops = ops.copy(premiumGateCreateKhatmah = it) }
+                FlagSwitchRow(ps.perkAdFreeTitle, ops.premiumHideBroadcastAds) { ops = ops.copy(premiumHideBroadcastAds = it) }
+
+                Spacer(Modifier.height(6.dp))
+                Button(
+                    onClick = { onSaveOperations(ops) },
+                    shape = RoundedCornerShape(18.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("admin_save_premium_config_button")
+                ) {
+                    Icon(Icons.Rounded.Save, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(strings.adminSaveChanges)
+                }
+            }
+        }
     }
 }
 

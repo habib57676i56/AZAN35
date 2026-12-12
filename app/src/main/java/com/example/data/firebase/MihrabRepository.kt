@@ -175,6 +175,11 @@ class MihrabRepository(
                     "qadaIsha" to 0L,
                     "streakDays" to 1L,
                     "khatmahPagesRead" to 0L,
+                    "premiumActive" to false,
+                    "premiumPlanId" to "FREE",
+                    "premiumSource" to "NONE",
+                    "premiumPurchaseToken" to "",
+                    "premiumExpiresAtMs" to 0L,
                     "createdAt" to FieldValue.serverTimestamp(),
                     "updatedAt" to FieldValue.serverTimestamp()
                 )
@@ -346,8 +351,51 @@ class MihrabRepository(
             clean.remove("accountVerified")
             clean.remove("accountSuspended")
             clean.remove("adminRole")
+            clean.remove("premiumActive")
+            clean.remove("premiumPlanId")
+            clean.remove("premiumSource")
+            clean.remove("premiumPurchaseToken")
+            clean.remove("premiumExpiresAtMs")
             clean["updatedAt"] = FieldValue.serverTimestamp()
             db.collection("users").document(uid).update(clean).await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun syncGooglePlayPurchase(planId: String, purchaseToken: String): Result<Unit> {
+        val uid = auth.currentUser?.uid ?: return Result.failure(IllegalStateException("Not authenticated"))
+        val safePlan = planId.trim().uppercase()
+        val safeToken = purchaseToken.trim().take(512)
+        if (safePlan !in setOf("MONTHLY", "YEARLY", "LIFETIME")) {
+            return Result.failure(IllegalArgumentException("Unsupported subscription plan: $safePlan"))
+        }
+        if (safeToken.length < 12) {
+            return Result.failure(IllegalArgumentException("Invalid Google Play purchase token"))
+        }
+        val path = "users/$uid"
+        return try {
+            requireUserId()
+            val docRef = db.collection("users").document(uid)
+            val snap = docRef.get().await()
+            val existingSource = snap.getString("premiumSource").orEmpty()
+            if (existingSource == "ADMIN_GRANT") {
+                return Result.success(Unit)
+            }
+            docRef.update(
+                mapOf(
+                    "premiumActive" to true,
+                    "premiumPlanId" to safePlan,
+                    "premiumSource" to "GOOGLE_PLAY",
+                    "premiumPurchaseToken" to safeToken,
+                    "premiumExpiresAtMs" to 0L,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e
@@ -632,7 +680,20 @@ class MihrabRepository(
                                 aboutTitleUz = obj.optString("aboutTitleUz", "").ifBlank { AppOperationsConfig.DEFAULT_ABOUT_TITLE_UZ },
                                 aboutBodyAr = obj.optString("aboutBodyAr", "").ifBlank { AppOperationsConfig.DEFAULT_ABOUT_BODY_AR },
                                 aboutBodyEn = obj.optString("aboutBodyEn", "").ifBlank { AppOperationsConfig.DEFAULT_ABOUT_BODY_EN },
-                                aboutBodyUz = obj.optString("aboutBodyUz", "").ifBlank { AppOperationsConfig.DEFAULT_ABOUT_BODY_UZ }
+                                aboutBodyUz = obj.optString("aboutBodyUz", "").ifBlank { AppOperationsConfig.DEFAULT_ABOUT_BODY_UZ },
+                                premiumPaywallEnabled = obj.optBoolean("premiumPaywallEnabled", true),
+                                premiumMonthlySku = obj.optString("premiumMonthlySku", "").ifBlank { "mihrab_premium_monthly" },
+                                premiumYearlySku = obj.optString("premiumYearlySku", "").ifBlank { "mihrab_premium_yearly" },
+                                premiumLifetimeSku = obj.optString("premiumLifetimeSku", "").ifBlank { "mihrab_premium_lifetime" },
+                                premiumMonthlyPriceLabel = obj.optString("premiumMonthlyPriceLabel", "").ifBlank { "$2.99" },
+                                premiumYearlyPriceLabel = obj.optString("premiumYearlyPriceLabel", "").ifBlank { "$19.99" },
+                                premiumLifetimePriceLabel = obj.optString("premiumLifetimePriceLabel", "").ifBlank { "$49.99" },
+                                premiumFreeAiDailyLimit = obj.optInt("premiumFreeAiDailyLimit", 3).coerceIn(1, 50),
+                                premiumGateAiUnlimited = obj.optBoolean("premiumGateAiUnlimited", true),
+                                premiumGateBulkAudio = obj.optBoolean("premiumGateBulkAudio", true),
+                                premiumGateRoyalThemes = obj.optBoolean("premiumGateRoyalThemes", true),
+                                premiumGateCreateKhatmah = obj.optBoolean("premiumGateCreateKhatmah", true),
+                                premiumHideBroadcastAds = obj.optBoolean("premiumHideBroadcastAds", true)
                             )
                         } catch (_: Exception) {
                             AppOperationsConfig()

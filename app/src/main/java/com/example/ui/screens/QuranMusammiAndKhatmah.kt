@@ -63,6 +63,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
+import com.example.core.i18n.premiumStringsFor
 import com.example.core.i18n.stringsFor
 import com.example.data.firebase.KhatmahGroupDoc
 import com.example.data.firebase.UserSettingsDoc
@@ -70,6 +71,7 @@ import com.example.domain.QuranContentData
 import com.example.domain.RecitationCheckResult
 import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.AmiriFontFamily
+import com.example.ui.theme.BurnishedGold
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
 import com.example.ui.theme.LocalLiquidGlassPalette
@@ -413,6 +415,9 @@ fun KhatmahAndGroupsSection(
     groupsState: UiState<List<KhatmahGroupDoc>>,
     viewModel: MihrabViewModel,
     familyKhatmahEnabled: Boolean = true,
+    isEffectivePremium: Boolean = false,
+    createKhatmahGated: Boolean = false,
+    onOpenPremium: () -> Unit = {},
     appLanguage: AppLanguage = AppLanguage.ARABIC,
     strings: LocalizedStrings = stringsFor(appLanguage)
 ) {
@@ -475,14 +480,41 @@ fun KhatmahAndGroupsSection(
         }
 
         if (familyKhatmahEnabled) {
+            val createLocked = createKhatmahGated && !isEffectivePremium
+            val ps = remember(appLanguage) { premiumStringsFor(appLanguage) }
             LiquidGlassCard(
                 shape = RoundedCornerShape(26.dp),
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(
-                    appLanguage.pick("ختمة العائلة والأصدقاء", "Family & Friends Khatmah", "Oila va do'stlar Xatmasi"),
-                    style = MaterialTheme.typography.titleLarge
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        appLanguage.pick("ختمة العائلة والأصدقاء", "Family & Friends Khatmah", "Oila va do'stlar Xatmasi"),
+                        style = MaterialTheme.typography.titleLarge,
+                        modifier = Modifier.weight(1f)
+                    )
+                    if (createLocked) {
+                        Surface(
+                            onClick = onOpenPremium,
+                            color = BurnishedGold.copy(alpha = 0.16f),
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, BurnishedGold.copy(alpha = 0.55f)),
+                            modifier = Modifier.testTag("khatmah_create_pro_badge")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Icon(MihrabIcons.PremiumCrown, null, tint = BurnishedGold, modifier = Modifier.size(14.dp))
+                                Text(ps.badgePro, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold, color = BurnishedGold)
+                            }
+                        }
+                    }
+                }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     OutlinedTextField(
                         value = newGroupName,
@@ -491,13 +523,22 @@ fun KhatmahAndGroupsSection(
                         singleLine = true,
                         modifier = Modifier.weight(1f)
                     )
-                    Button(onClick = {
-                        if (newGroupName.isNotBlank()) {
-                            viewModel.createKhatmahGroup(newGroupName)
-                            newGroupName = ""
-                        }
-                    }) {
-                        Icon(Icons.Rounded.GroupAdd, null, modifier = Modifier.size(18.dp))
+                    Button(
+                        onClick = {
+                            if (createLocked) {
+                                onOpenPremium()
+                            } else if (newGroupName.isNotBlank()) {
+                                viewModel.createKhatmahGroup(newGroupName)
+                                newGroupName = ""
+                            }
+                        },
+                        modifier = Modifier.testTag("create_khatmah_group_button")
+                    ) {
+                        Icon(
+                            imageVector = if (createLocked) MihrabIcons.PremiumCrown else Icons.Rounded.GroupAdd,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
                     }
                 }
 

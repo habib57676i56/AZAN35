@@ -3,12 +3,17 @@ package com.example.ui.viewmodel
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.data.firebase.AdminAccess
 import com.example.data.firebase.AiChatDoc
 import com.example.data.firebase.AiCompanionRepository
 import com.example.data.firebase.AiRuntimeConfig
+import com.example.data.firebase.AppOperationsConfig
 import com.example.data.firebase.HifzQuizItem
 import com.example.data.firebase.KhutbahSummaryResult
 import com.example.data.firebase.MihrabRepository
+import com.example.data.firebase.UserSettingsDoc
+import com.google.firebase.Firebase
+import com.google.firebase.auth.auth
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,6 +21,7 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -50,6 +56,11 @@ class AiViewModel(
     private val _hifzQuizState = MutableStateFlow<UiState<HifzQuizItem?>>(UiState.Success(null))
     val hifzQuizState: StateFlow<UiState<HifzQuizItem?>> = _hifzQuizState.asStateFlow()
 
+    private val _paywallPromptNonce = MutableStateFlow(0)
+    val paywallPromptNonce: StateFlow<Int> = _paywallPromptNonce.asStateFlow()
+
+    private val _sessionRequestsTodayFlow = MutableStateFlow(0)
+
     val aiRuntimeConfig: StateFlow<AiRuntimeConfig> =
         if (mihrabRepository != null && !currentUserId.isNullOrBlank()) {
             mihrabRepository.observeAiConfig(currentUserId)
@@ -57,6 +68,24 @@ class AiViewModel(
                 .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), AiRuntimeConfig())
         } else {
             MutableStateFlow(AiRuntimeConfig()).asStateFlow()
+        }
+
+    val appOperationsState: StateFlow<AppOperationsConfig> =
+        if (mihrabRepository != null && !currentUserId.isNullOrBlank()) {
+            mihrabRepository.observeAppOperations(currentUserId)
+                .catch { emit(AppOperationsConfig()) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), AppOperationsConfig())
+        } else {
+            MutableStateFlow(AppOperationsConfig()).asStateFlow()
+        }
+
+    val userSettingsState: StateFlow<UserSettingsDoc?> =
+        if (mihrabRepository != null && !currentUserId.isNullOrBlank()) {
+            mihrabRepository.observeUserSettings(currentUserId)
+                .catch { emit(null) }
+                .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), null)
+        } else {
+            MutableStateFlow<UserSettingsDoc?>(null).asStateFlow()
         }
 
     val chatHistoryState: StateFlow<List<AiChatDoc>> =
@@ -68,19 +97,63 @@ class AiViewModel(
             flowOf(emptyList<AiChatDoc>()).stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
         }
 
-    private var sessionRequestsToday = 0
+    val isEffectivePremiumState: StateFlow<Boolean> =
+        userSettingsState.combine(_sessionRequestsTodayFlow) { settings, _ ->
+            val firebaseUser = runCatching { Firebase.auth.currentUser }.getOrNull()
+            val isAdmin = AdminAccess.isAdmin(firebaseUser, settings)
+            settings?.isEffectivelyPremium(isAdmin) ?: AdminAccess.isSuperAdmin(firebaseUser)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), false)
 
-    private fun countTodayUserRequests(): Int {
+    val effectiveDailyLimitState: StateFlow<Int> =
+        combine(aiRuntimeConfig, appOperationsState, isEffectivePremiumState) { aiCfg, ops, isPremium ->
+            val gated = ops.premiumPaywallEnabled && ops.premiumGateAiUnlimited
+            if (gated && !isPremium) {
+                ops.premiumFreeAiDailyLimit.coerceIn(1, aiCfg.dailyLimitPerUser)
+            } else {
+                aiCfg.dailyLimitPerUser
+            }
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), AiRuntimeConfig().dailyLimitPerUser)
+
+    val todayRequestsUsedState: StateFlow<Int> =
+        combine(chatHistoryState, _sessionRequestsTodayFlow) { history, sessionCount ->
+            maxOf(countPersistedToday(history), sessionCount)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000L), 0)
+
+    private fun countPersistedToday(history: List<AiChatDoc>): Int {
         val nowCal = Calendar.getInstance()
         val nowYear = nowCal.get(Calendar.YEAR)
         val nowDay = nowCal.get(Calendar.DAY_OF_YEAR)
-        val persistedToday = chatHistoryState.value.count { doc ->
+        return history.count { doc ->
             if (doc.role != "user") return@count false
             val date = doc.createdAt?.toDate() ?: return@count false
             val c = Calendar.getInstance().apply { time = date }
             c.get(Calendar.YEAR) == nowYear && c.get(Calendar.DAY_OF_YEAR) == nowDay
         }
-        return maxOf(persistedToday, sessionRequestsToday)
+    }
+
+    private fun countTodayUserRequests(): Int {
+        return maxOf(countPersistedToday(chatHistoryState.value), _sessionRequestsTodayFlow.value)
+    }
+
+    private fun checkQuotaOrSignalPaywall(): String? {
+        val cfg = aiRuntimeConfig.value
+        val ops = appOperationsState.value
+        val isPremium = isEffectivePremiumState.value
+        val gated = ops.premiumPaywallEnabled && ops.premiumGateAiUnlimited
+        val limit = if (gated && !isPremium) {
+            ops.premiumFreeAiDailyLimit.coerceIn(1, cfg.dailyLimitPerUser)
+        } else {
+            cfg.dailyLimitPerUser
+        }
+        if (countTodayUserRequests() >= limit) {
+            return if (gated && !isPremium) {
+                _paywallPromptNonce.value = _paywallPromptNonce.value + 1
+                "بلغت الحد المجاني اليومي ($limit أسئلة). اشترك في محراب بريميوم للوصول غير المحدود."
+            } else {
+                "بلغت الحد اليومي ($limit) لاستخدام المساعد الذكي."
+            }
+        }
+        return null
     }
 
     fun askCompanion(question: String, languageName: String, surahRef: String? = null) {
@@ -91,11 +164,11 @@ class AiViewModel(
             _companionState.value = AiUiState.Error("تم تعطيل المساعد الذكي مؤقتاً من إعدادات الإدارة.")
             return
         }
-        if (countTodayUserRequests() >= cfg.dailyLimitPerUser) {
-            _companionState.value = AiUiState.Error("بلغت الحد اليومي (${cfg.dailyLimitPerUser}) لاستخدام المساعد الذكي.")
+        checkQuotaOrSignalPaywall()?.let { err ->
+            _companionState.value = AiUiState.Error(err)
             return
         }
-        sessionRequestsToday++
+        _sessionRequestsTodayFlow.value = _sessionRequestsTodayFlow.value + 1
 
         val priorHistory = chatHistoryState.value
         viewModelScope.launch {
@@ -151,11 +224,11 @@ class AiViewModel(
             _ayahTafsirState.value = AiUiState.Error("تم تعطيل المساعد الذكي مؤقتاً من إعدادات الإدارة.")
             return
         }
-        if (countTodayUserRequests() >= cfg.dailyLimitPerUser) {
-            _ayahTafsirState.value = AiUiState.Error("بلغت الحد اليومي (${cfg.dailyLimitPerUser}) لاستخدام المساعد الذكي.")
+        checkQuotaOrSignalPaywall()?.let { err ->
+            _ayahTafsirState.value = AiUiState.Error(err)
             return
         }
-        sessionRequestsToday++
+        _sessionRequestsTodayFlow.value = _sessionRequestsTodayFlow.value + 1
         val ref = "$surahNumber:$ayahNumber"
         val userSummaryPrompt = "تفسير ومعاني مفردات سورة $surahNameAr ($ref): $arabicText"
 
@@ -203,11 +276,11 @@ class AiViewModel(
             _hifzQuizState.value = UiState.Error("تم تعطيل المساعد الذكي مؤقتاً من إعدادات الإدارة.")
             return
         }
-        if (countTodayUserRequests() >= cfg.dailyLimitPerUser) {
-            _hifzQuizState.value = UiState.Error("بلغت الحد اليومي (${cfg.dailyLimitPerUser}) لاستخدام المساعد الذكي.")
+        checkQuotaOrSignalPaywall()?.let { err ->
+            _hifzQuizState.value = UiState.Error(err)
             return
         }
-        sessionRequestsToday++
+        _sessionRequestsTodayFlow.value = _sessionRequestsTodayFlow.value + 1
         viewModelScope.launch {
             _hifzQuizState.value = UiState.Loading
             aiRepository.generateMemorizationQuiz(
@@ -239,6 +312,16 @@ class AiViewModel(
         expectedArabic: String,
         recitedText: String
     ) {
+        val cfg = aiRuntimeConfig.value
+        if (!cfg.enabled) {
+            _recitationCoachState.value = AiUiState.Error("تم تعطيل المساعد الذكي مؤقتاً من إعدادات الإدارة.")
+            return
+        }
+        checkQuotaOrSignalPaywall()?.let { err ->
+            _recitationCoachState.value = AiUiState.Error(err)
+            return
+        }
+        _sessionRequestsTodayFlow.value = _sessionRequestsTodayFlow.value + 1
         viewModelScope.launch {
             _recitationCoachState.value = AiUiState.Loading
             aiRepository.evaluateRecitation(
@@ -246,7 +329,7 @@ class AiViewModel(
                 ayahRef = ayahRef,
                 expectedArabic = expectedArabic,
                 recitedText = recitedText,
-                config = aiRuntimeConfig.value
+                config = cfg
             )
                 .onSuccess { feedback ->
                     _recitationCoachState.value = AiUiState.Success(feedback)
@@ -260,11 +343,21 @@ class AiViewModel(
     fun summarizeKhutbah(topicOrNotes: String, languageName: String = "العربية") {
         val trimmed = topicOrNotes.trim()
         if (trimmed.isEmpty()) return
+        val cfg = aiRuntimeConfig.value
+        if (!cfg.enabled) {
+            _khutbahState.value = UiState.Error("تم تعطيل المساعد الذكي مؤقتاً من إعدادات الإدارة.")
+            return
+        }
+        checkQuotaOrSignalPaywall()?.let { err ->
+            _khutbahState.value = UiState.Error(err)
+            return
+        }
+        _sessionRequestsTodayFlow.value = _sessionRequestsTodayFlow.value + 1
         viewModelScope.launch {
             _khutbahState.value = UiState.Loading
             aiRepository.generateKhutbahOrWirdSummary(
                 notesOrTopic = trimmed,
-                config = aiRuntimeConfig.value,
+                config = cfg,
                 languageName = languageName
             )
                 .onSuccess { summary ->

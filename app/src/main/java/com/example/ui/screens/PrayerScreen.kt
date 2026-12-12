@@ -182,6 +182,7 @@ fun PrayerScreen(
     strings: LocalizedStrings,
     useIndic: Boolean,
     appOperations: AppOperationsConfig = AppOperationsConfig(),
+    isEffectivePremium: Boolean = false,
     onOpenKhutbahAi: () -> Unit,
     onOpenMushaf: () -> Unit = {},
     onOpenKhatmah: () -> Unit = {},
@@ -819,8 +820,12 @@ fun PrayerScreen(
                 val bannerLink = appOperations.bannerLinkUrl.trim()
                 val hasImage = appOperations.bannerImageUrl.isNotBlank()
                 val hasContent = bannerTitle.isNotBlank() || bannerBody.isNotBlank() || hasImage || bannerLink.isNotBlank()
+                val hidePromoForPremium = appOperations.premiumPaywallEnabled &&
+                    appOperations.premiumHideBroadcastAds &&
+                    isEffectivePremium &&
+                    appOperations.bannerTone !in listOf("ALERT", "URGENT")
 
-                if (appOperations.bannerEnabled && hasContent) {
+                if (appOperations.bannerEnabled && hasContent && !hidePromoForPremium) {
                     val toneBorder = when (appOperations.bannerTone) {
                         "URGENT", "ALERT" -> MaterialTheme.colorScheme.error.copy(alpha = 0.58f)
                         "SUCCESS" -> MaterialTheme.colorScheme.secondary.copy(alpha = 0.58f)

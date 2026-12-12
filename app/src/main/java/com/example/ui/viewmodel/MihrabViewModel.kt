@@ -598,6 +598,12 @@ class MihrabViewModel(
         }
     }
 
+    suspend fun syncPlayPurchase(planId: String, purchaseToken: String): Result<Unit> {
+        return repository.syncGooglePlayPurchase(planId, purchaseToken).onSuccess {
+            _statusMessage.value = "تم تفعيل اشتراك محراب بريميوم ومزامنته مع حسابك ✓"
+        }
+    }
+
     fun updateDisplayName(newName: String, onDone: (Boolean) -> Unit = {}) {
         viewModelScope.launch {
             repository.updateDisplayName(newName)

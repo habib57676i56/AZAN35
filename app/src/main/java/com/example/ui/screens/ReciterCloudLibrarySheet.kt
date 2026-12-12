@@ -57,7 +57,9 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.i18n.formatNumerals
 import com.example.data.local.ReciterEntity
+import com.example.core.i18n.premiumStringsFor
 import com.example.domain.QuranCatalog
+import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.BurnishedGold
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LocalLiquidGlassPalette
@@ -74,9 +76,14 @@ fun ReciterCloudLibrarySheet(
     appLanguage: AppLanguage,
     strings: LocalizedStrings,
     useIndic: Boolean = true,
+    isEffectivePremium: Boolean = false,
+    bulkAudioGated: Boolean = false,
+    onOpenPremium: () -> Unit = {},
     onSelectReciter: (ReciterEntity) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val ps = remember(appLanguage) { premiumStringsFor(appLanguage) }
+    val bulkDownloadsLocked = bulkAudioGated && !isEffectivePremium
     val glass = LocalLiquidGlassPalette.current
     val isArabicUi = appLanguage.isArabicUi
     val useArabicDigits = useIndic && isArabicUi
@@ -121,6 +128,54 @@ fun ReciterCloudLibrarySheet(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            if (bulkDownloadsLocked) {
+                Surface(
+                    onClick = {
+                        onDismiss()
+                        onOpenPremium()
+                    },
+                    color = BurnishedGold.copy(alpha = 0.14f),
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, BurnishedGold.copy(alpha = 0.5f)),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("reciter_bulk_premium_upsell")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Icon(
+                            imageVector = MihrabIcons.PremiumCrown,
+                            contentDescription = null,
+                            tint = BurnishedGold,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = ps.perkAudioTitle,
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = ps.perkAudioDesc,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+                        Text(
+                            text = ps.badgePro,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = BurnishedGold
+                        )
+                    }
                 }
             }
 
@@ -377,12 +432,22 @@ fun ReciterCloudLibrarySheet(
 
                                 OutlinedButton(
                                     onClick = {
-                                        recitationPlayer.downloadSurahForReciter(reciter, targetSurahNumber)
+                                        if (bulkDownloadsLocked) {
+                                            onDismiss()
+                                            onOpenPremium()
+                                        } else {
+                                            recitationPlayer.downloadSurahForReciter(reciter, targetSurahNumber)
+                                        }
                                     },
-                                    enabled = audioState.bulkDownload == null,
+                                    enabled = audioState.bulkDownload == null || bulkDownloadsLocked,
                                     modifier = Modifier.weight(1.2f)
                                 ) {
-                                    Icon(Icons.Rounded.CloudDownload, null, modifier = Modifier.size(15.dp))
+                                    Icon(
+                                        imageVector = if (bulkDownloadsLocked) MihrabIcons.PremiumCrown else Icons.Rounded.CloudDownload,
+                                        contentDescription = null,
+                                        tint = if (bulkDownloadsLocked) BurnishedGold else MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(15.dp)
+                                    )
                                     Spacer(Modifier.width(4.dp))
                                     Text(
                                         text = if (isDownloadingThis) "..." else appLanguage.pick(
@@ -397,11 +462,25 @@ fun ReciterCloudLibrarySheet(
 
                                 OutlinedButton(
                                     onClick = {
-                                        recitationPlayer.downloadJuzAmmaForReciter(reciter)
+                                        if (bulkDownloadsLocked) {
+                                            onDismiss()
+                                            onOpenPremium()
+                                        } else {
+                                            recitationPlayer.downloadJuzAmmaForReciter(reciter)
+                                        }
                                     },
-                                    enabled = audioState.bulkDownload == null,
+                                    enabled = audioState.bulkDownload == null || bulkDownloadsLocked,
                                     modifier = Modifier.weight(1.1f)
                                 ) {
+                                    if (bulkDownloadsLocked) {
+                                        Icon(
+                                            imageVector = MihrabIcons.PremiumCrown,
+                                            contentDescription = null,
+                                            tint = BurnishedGold,
+                                            modifier = Modifier.size(14.dp)
+                                        )
+                                        Spacer(Modifier.width(3.dp))
+                                    }
                                     Text(
                                         text = appLanguage.pick("جزء عمّ", "Juz 'Amma", "Amma juzi"),
                                         maxLines = 1,

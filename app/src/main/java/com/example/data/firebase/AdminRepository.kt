@@ -206,6 +206,19 @@ class AdminRepository(
             put("aboutBodyAr", cfg.aboutBodyAr.trim().ifBlank { AppOperationsConfig.DEFAULT_ABOUT_BODY_AR }.take(2000))
             put("aboutBodyEn", cfg.aboutBodyEn.trim().ifBlank { AppOperationsConfig.DEFAULT_ABOUT_BODY_EN }.take(2000))
             put("aboutBodyUz", cfg.aboutBodyUz.trim().ifBlank { AppOperationsConfig.DEFAULT_ABOUT_BODY_UZ }.take(2000))
+            put("premiumPaywallEnabled", cfg.premiumPaywallEnabled)
+            put("premiumMonthlySku", cfg.premiumMonthlySku.trim().ifBlank { "mihrab_premium_monthly" }.take(80))
+            put("premiumYearlySku", cfg.premiumYearlySku.trim().ifBlank { "mihrab_premium_yearly" }.take(80))
+            put("premiumLifetimeSku", cfg.premiumLifetimeSku.trim().ifBlank { "mihrab_premium_lifetime" }.take(80))
+            put("premiumMonthlyPriceLabel", cfg.premiumMonthlyPriceLabel.trim().ifBlank { "$2.99" }.take(32))
+            put("premiumYearlyPriceLabel", cfg.premiumYearlyPriceLabel.trim().ifBlank { "$19.99" }.take(32))
+            put("premiumLifetimePriceLabel", cfg.premiumLifetimePriceLabel.trim().ifBlank { "$49.99" }.take(32))
+            put("premiumFreeAiDailyLimit", cfg.premiumFreeAiDailyLimit.coerceIn(1, 50))
+            put("premiumGateAiUnlimited", cfg.premiumGateAiUnlimited)
+            put("premiumGateBulkAudio", cfg.premiumGateBulkAudio)
+            put("premiumGateRoyalThemes", cfg.premiumGateRoyalThemes)
+            put("premiumGateCreateKhatmah", cfg.premiumGateCreateKhatmah)
+            put("premiumHideBroadcastAds", cfg.premiumHideBroadcastAds)
         }
         return saveAdminConfig("app_operations", json)
     }
@@ -585,6 +598,44 @@ class AdminRepository(
                     )
                 )
                 .await()
+            Result.success(Unit)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            handleFirestoreError(e, OperationType.UPDATE, path)
+            Result.failure(e)
+        }
+    }
+
+    suspend fun setUserPremium(
+        targetUid: String,
+        active: Boolean,
+        expiresAtMs: Long = 0L
+    ): Result<Unit> {
+        val path = "users/$targetUid"
+        return try {
+            requireAdminAccess()
+            require(targetUid.isNotBlank()) { "Invalid target UID" }
+            val payload = if (active) {
+                mapOf(
+                    "premiumActive" to true,
+                    "premiumPlanId" to "ADMIN_GRANT",
+                    "premiumSource" to "ADMIN_GRANT",
+                    "premiumPurchaseToken" to "",
+                    "premiumExpiresAtMs" to expiresAtMs.coerceAtLeast(0L),
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            } else {
+                mapOf(
+                    "premiumActive" to false,
+                    "premiumPlanId" to "FREE",
+                    "premiumSource" to "NONE",
+                    "premiumPurchaseToken" to "",
+                    "premiumExpiresAtMs" to 0L,
+                    "updatedAt" to FieldValue.serverTimestamp()
+                )
+            }
+            db.collection("users").document(targetUid).update(payload).await()
             Result.success(Unit)
         } catch (e: CancellationException) {
             throw e

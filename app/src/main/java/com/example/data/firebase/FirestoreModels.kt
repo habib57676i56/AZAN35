@@ -92,9 +92,19 @@ data class UserSettingsDoc(
     val qadaIsha: Long = 0L,
     val streakDays: Long = 1L,
     val khatmahPagesRead: Long = 0L,
+    val premiumActive: Boolean = false,
+    val premiumPlanId: String = "FREE",
+    val premiumSource: String = "NONE",
+    val premiumPurchaseToken: String = "",
+    val premiumExpiresAtMs: Long = 0L,
     val createdAt: Timestamp? = null,
     val updatedAt: Timestamp? = null
-)
+) {
+    fun isEffectivelyPremium(isAdmin: Boolean, nowMs: Long = System.currentTimeMillis()): Boolean {
+        if (isAdmin) return true
+        return premiumActive && (premiumExpiresAtMs <= 0L || premiumExpiresAtMs > nowMs)
+    }
+}
 
 @Keep
 @IgnoreExtraProperties
@@ -348,7 +358,20 @@ data class AppOperationsConfig(
     val aboutTitleUz: String = DEFAULT_ABOUT_TITLE_UZ,
     val aboutBodyAr: String = DEFAULT_ABOUT_BODY_AR,
     val aboutBodyEn: String = DEFAULT_ABOUT_BODY_EN,
-    val aboutBodyUz: String = DEFAULT_ABOUT_BODY_UZ
+    val aboutBodyUz: String = DEFAULT_ABOUT_BODY_UZ,
+    val premiumPaywallEnabled: Boolean = true,
+    val premiumMonthlySku: String = "mihrab_premium_monthly",
+    val premiumYearlySku: String = "mihrab_premium_yearly",
+    val premiumLifetimeSku: String = "mihrab_premium_lifetime",
+    val premiumMonthlyPriceLabel: String = "$2.99",
+    val premiumYearlyPriceLabel: String = "$19.99",
+    val premiumLifetimePriceLabel: String = "$49.99",
+    val premiumFreeAiDailyLimit: Int = 3,
+    val premiumGateAiUnlimited: Boolean = true,
+    val premiumGateBulkAudio: Boolean = true,
+    val premiumGateRoyalThemes: Boolean = true,
+    val premiumGateCreateKhatmah: Boolean = true,
+    val premiumHideBroadcastAds: Boolean = true
 ) {
     companion object {
         const val DEFAULT_SUPPORT_WHATSAPP = "+1 (581) 509-1598"

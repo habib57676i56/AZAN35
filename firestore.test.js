@@ -585,3 +585,97 @@ test("Prayer precision fields (regional calculationMethod, asrSchool, prayerTime
   );
 });
 
+test("Zero-trust Premium entitlement rules block spoofed upgrades and allow verified Play or Admin grants", async () => {
+  const past = new Date(Date.now() - 5000);
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, { email: "alice@example.com", email_verified: true }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, { email: "bob@example.com", email_verified: true }).firestore();
+  const superAdminDb = testEnv.authenticatedContext("super_admin", { email: "habiybullohy@gmail.com", email_verified: true }).firestore();
+
+  // Owner cannot self-create as active Premium
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      ...validUserSettings(ALICE_UID, past),
+      premiumActive: true,
+      premiumPlanId: "ADMIN_GRANT",
+      premiumSource: "ADMIN_GRANT",
+    })
+  );
+
+  // Valid create starts on FREE tier
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      ...validUserSettings(ALICE_UID, past),
+      premiumActive: false,
+      premiumPlanId: "FREE",
+      premiumSource: "NONE",
+      premiumPurchaseToken: "",
+      premiumExpiresAtMs: 0,
+    })
+  );
+  await assertSucceeds(bobDb.collection("users").doc(BOB_UID).set(validUserSettings(BOB_UID, past)));
+
+  // Owner cannot self-grant ADMIN_GRANT or empty-token Play subscription
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      premiumActive: true,
+      premiumPlanId: "ADMIN_GRANT",
+      premiumSource: "ADMIN_GRANT",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      premiumActive: true,
+      premiumPlanId: "YEARLY",
+      premiumSource: "GOOGLE_PLAY",
+      premiumPurchaseToken: "short",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  // Owner CAN persist a valid acknowledged Google Play purchase token
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      premiumActive: true,
+      premiumPlanId: "YEARLY",
+      premiumSource: "GOOGLE_PLAY",
+      premiumPurchaseToken: "gp_tok_verified_1234567890",
+      premiumExpiresAtMs: 0,
+      updatedAt: new Date(Date.now() - 900),
+    })
+  );
+
+  // Admin can grant VIP Premium to Bob, and Bob cannot mutate or strip ADMIN_GRANT
+  await assertSucceeds(
+    superAdminDb.collection("users").doc(BOB_UID).update({
+      premiumActive: true,
+      premiumPlanId: "ADMIN_GRANT",
+      premiumSource: "ADMIN_GRANT",
+      premiumPurchaseToken: "",
+      premiumExpiresAtMs: 0,
+      updatedAt: new Date(Date.now() - 800),
+    })
+  );
+  await assertFails(
+    bobDb.collection("users").doc(BOB_UID).update({
+      premiumSource: "GOOGLE_PLAY",
+      premiumPlanId: "LIFETIME",
+      premiumPurchaseToken: "gp_tok_spoofed_1234567890",
+      updatedAt: new Date(Date.now() - 700),
+    })
+  );
+
+  // Admin can revoke VIP Premium cleanly
+  await assertSucceeds(
+    superAdminDb.collection("users").doc(BOB_UID).update({
+      premiumActive: false,
+      premiumPlanId: "FREE",
+      premiumSource: "NONE",
+      premiumPurchaseToken: "",
+      premiumExpiresAtMs: 0,
+      updatedAt: new Date(Date.now() - 600),
+    })
+  );
+});
+
+

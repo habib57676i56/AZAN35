@@ -85,6 +85,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
+import com.example.core.billing.PlayBillingManager
 import com.example.core.hardware.AdhanAudioPlayer
 import com.example.core.hardware.AdhanRuntimeController
 import com.example.core.hardware.DynamicIslandReciterOverlay
@@ -94,6 +95,7 @@ import com.example.core.hardware.QuranTtsAudioPlayer
 import com.example.core.hardware.RecitationPlayerHolder
 import com.example.core.hardware.RemoteBannerImage
 import com.example.core.i18n.AppLanguage
+import com.example.core.i18n.premiumStringsFor
 import com.example.core.i18n.stringsFor
 import com.example.core.preferences.FeatureUsageTracker
 import com.example.core.preferences.SmartFeatureId
@@ -115,6 +117,7 @@ import com.example.ui.screens.DhikrScreen
 import com.example.ui.screens.KidsModeScreen
 import com.example.ui.screens.LearnScreen
 import com.example.ui.screens.PrayerScreen
+import com.example.ui.screens.PremiumPaywallDialog
 import com.example.ui.screens.QuranScreen
 import com.example.ui.screens.ToolsScreen
 import com.example.ui.theme.AppThemeMode
@@ -337,11 +340,22 @@ private fun AuthenticatedMihrabShell(
         )
     }
 
+    val billingManager = remember(currentUserId) {
+        PlayBillingManager(
+            context = context,
+            onVerifiedPurchaseSynced = { planId, purchaseToken ->
+                mihrabViewModel.syncPlayPurchase(planId, purchaseToken)
+            }
+        )
+    }
+
     // Keep QuranRecitationPlayer alive across Activity backgrounding/exit so Foreground Audio Service continues!
-    DisposableEffect(audioPlayer, adhanAudioPlayer) {
+    DisposableEffect(audioPlayer, adhanAudioPlayer, billingManager) {
+        billingManager.startConnection()
         onDispose {
             audioPlayer.release()
             adhanAudioPlayer.release()
+            billingManager.destroy()
         }
     }
 
@@ -369,6 +383,10 @@ private fun AuthenticatedMihrabShell(
     val quranDefaults by mihrabViewModel.quranDefaultsState.collectAsStateWithLifecycle()
     val appOperations by mihrabViewModel.appOperationsState.collectAsStateWithLifecycle()
     val reciters by mihrabViewModel.recitersState.collectAsStateWithLifecycle()
+
+    LaunchedEffect(appOperations) {
+        billingManager.updateOperationsConfig(appOperations)
+    }
 
     LaunchedEffect(reciters) {
         recitationPlayer.setAvailableReciters(reciters)
@@ -503,6 +521,21 @@ private fun AuthenticatedMihrabShell(
     val isDelegatedAdmin = remoteSettings?.adminRole == "ADMIN" && remoteSettings.accountSuspended != true
     val isAdmin = isSuperAdmin || isDelegatedAdmin
     val isAccountSuspended = remoteSettings?.accountSuspended == true && !isSuperAdmin
+    val isEffectivePremium = effectiveSettings.isEffectivelyPremium(isAdmin)
+    val hidePromoForPremium = appOperations.premiumPaywallEnabled &&
+        appOperations.premiumHideBroadcastAds &&
+        isEffectivePremium &&
+        appOperations.bannerTone !in listOf("ALERT", "URGENT")
+    val effectiveThemePreset = if (
+        appOperations.premiumPaywallEnabled &&
+        appOperations.premiumGateRoyalThemes &&
+        !isEffectivePremium &&
+        (themePreset == MihrabThemePreset.ROYAL_GOLD || themePreset == MihrabThemePreset.MOSQUE_BLUE)
+    ) {
+        MihrabThemePreset.EMERALD_SANCTUARY
+    } else {
+        themePreset
+    }
 
     var selectedTab by rememberSaveable { mutableIntStateOf(0) }
     var quranSubTab by rememberSaveable { mutableIntStateOf(0) }
@@ -517,7 +550,15 @@ private fun AuthenticatedMihrabShell(
     var adminSubTabNonce by rememberSaveable { mutableIntStateOf(0) }
     var pendingAiPrompt by rememberSaveable { mutableStateOf<String?>(null) }
     var showAdminDashboard by rememberSaveable { mutableStateOf(false) }
+    var showPremiumPaywall by rememberSaveable { mutableStateOf(false) }
     var bannerDismissedKey by rememberSaveable { mutableStateOf("") }
+
+    val aiPaywallNonce by aiViewModel.paywallPromptNonce.collectAsStateWithLifecycle()
+    LaunchedEffect(aiPaywallNonce) {
+        if (aiPaywallNonce > 0 && appOperations.premiumPaywallEnabled) {
+            showPremiumPaywall = true
+        }
+    }
 
     LaunchedEffect(launchTrigger) {
         when (launchTrigger?.first) {
@@ -572,7 +613,7 @@ private fun AuthenticatedMihrabShell(
     }
 
     MihrabTheme(
-        preset = themePreset,
+        preset = effectiveThemePreset,
         themeMode = themeMode,
         fontScale = fontScale,
         arabicPrimary = arabicPrimary
@@ -789,6 +830,45 @@ private fun AuthenticatedMihrabShell(
                                                 }
                                             },
                                             actions = {
+                                                if (appOperations.premiumPaywallEnabled) {
+                                                    val ps = remember(appLanguage) { premiumStringsFor(appLanguage) }
+                                                    Surface(
+                                                        onClick = { showPremiumPaywall = true },
+                                                        shape = CutCornerShape(10.dp),
+                                                        color = if (isEffectivePremium) {
+                                                            BurnishedGold.copy(alpha = 0.22f)
+                                                        } else {
+                                                            BurnishedGold.copy(alpha = 0.14f)
+                                                        },
+                                                        border = BorderStroke(
+                                                            1.dp,
+                                                            BurnishedGold.copy(alpha = if (isEffectivePremium) 0.78f else 0.55f)
+                                                        ),
+                                                        modifier = Modifier
+                                                            .padding(end = if (isAdmin) 6.dp else 8.dp)
+                                                            .height(40.dp)
+                                                            .testTag("top_bar_premium_button")
+                                                    ) {
+                                                        Row(
+                                                            modifier = Modifier.padding(horizontal = 10.dp),
+                                                            verticalAlignment = Alignment.CenterVertically,
+                                                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                                                        ) {
+                                                            Icon(
+                                                                imageVector = MihrabIcons.PremiumCrown,
+                                                                contentDescription = ps.brandTitle,
+                                                                tint = BurnishedGold,
+                                                                modifier = Modifier.size(18.dp)
+                                                            )
+                                                            Text(
+                                                                text = if (isEffectivePremium) "VIP" else ps.badgePro,
+                                                                style = MaterialTheme.typography.labelSmall,
+                                                                fontWeight = FontWeight.Bold,
+                                                                color = BurnishedGold
+                                                            )
+                                                        }
+                                                    }
+                                                }
                                                 if (isAdmin) {
                                                     Surface(
                                                         onClick = {
@@ -965,8 +1045,8 @@ private fun AuthenticatedMihrabShell(
                                             bannerLink.isNotBlank()
                                         val bannerSignature = "$bannerTitle|$bannerBody|${appOperations.bannerImageUrl.take(48)}|$bannerLink|${appOperations.bannerTone}"
 
-                                        LaunchedEffect(appOperations.bannerEnabled, hasAdContent, bannerSignature) {
-                                            if (appOperations.bannerEnabled && hasAdContent) {
+                                        LaunchedEffect(appOperations.bannerEnabled, hasAdContent, bannerSignature, hidePromoForPremium) {
+                                            if (appOperations.bannerEnabled && hasAdContent && !hidePromoForPremium) {
                                                 MihrabReminderManager.postBannerAnnouncementNotificationIfNew(
                                                     context = context,
                                                     signature = bannerSignature,
@@ -1005,7 +1085,7 @@ private fun AuthenticatedMihrabShell(
                                             }
                                         }
 
-                                        if (!showAdminDashboard && appOperations.bannerEnabled && hasAdContent) {
+                                        if (!showAdminDashboard && appOperations.bannerEnabled && hasAdContent && !hidePromoForPremium) {
                                             Surface(
                                                 onClick = { bannerDismissedKey = "" },
                                                 color = glass.glassFillStrong,
@@ -1072,6 +1152,7 @@ private fun AuthenticatedMihrabShell(
                                         if (!showAdminDashboard &&
                                             appOperations.bannerEnabled &&
                                             hasAdContent &&
+                                            !hidePromoForPremium &&
                                             bannerDismissedKey != bannerSignature
                                         ) {
                                             Dialog(onDismissRequest = { bannerDismissedKey = bannerSignature }) {
@@ -1238,6 +1319,7 @@ private fun AuthenticatedMihrabShell(
                                                     strings = strings,
                                                     useIndic = useIndic,
                                                     appOperations = appOperations,
+                                                    isEffectivePremium = isEffectivePremium,
                                                     onOpenKhutbahAi = {
                                                         FeatureUsageTracker.recordUsage(context, SmartFeatureId.AI_COMPANION)
                                                         learnSubTab = 3
@@ -1305,6 +1387,8 @@ private fun AuthenticatedMihrabShell(
                                                     appOperations = appOperations,
                                                     initialSubTab = quranSubTab,
                                                     subTabTriggerNonce = quranSubTabNonce,
+                                                    isEffectivePremium = isEffectivePremium,
+                                                    onOpenPremium = { showPremiumPaywall = true },
                                                     onOpenAiAssistant = {
                                                         learnSubTab = 3
                                                         learnSubTabNonce += 1
@@ -1335,6 +1419,8 @@ private fun AuthenticatedMihrabShell(
                                                     onConsumePrefilledQuestion = { pendingAiPrompt = null },
                                                     appOperations = appOperations,
                                                     isAdmin = isAdmin,
+                                                    isEffectivePremium = isEffectivePremium,
+                                                    onOpenPremium = { showPremiumPaywall = true },
                                                     onOpenAdminVideos = {
                                                         if (isAdmin) {
                                                             adminSubTab = 6
@@ -1347,7 +1433,7 @@ private fun AuthenticatedMihrabShell(
                                                     viewModel = mihrabViewModel,
                                                     strings = strings,
                                                     appLanguage = appLanguage,
-                                                    currentThemePreset = themePreset,
+                                                    currentThemePreset = effectiveThemePreset,
                                                     onChangeThemePreset = onChangeThemePreset,
                                                     currentThemeMode = themeMode,
                                                     useIndic = useIndic,
@@ -1363,6 +1449,8 @@ private fun AuthenticatedMihrabShell(
                                                     initialSection = toolsSubTab,
                                                     sectionNonce = toolsSubTabNonce,
                                                     appOperations = appOperations,
+                                                    isEffectivePremium = isEffectivePremium,
+                                                    onOpenPremium = { showPremiumPaywall = true },
                                                     onSignOut = onSignOut
                                                 )
                                             }
@@ -1386,6 +1474,19 @@ private fun AuthenticatedMihrabShell(
                             )
                         }
                     }
+                }
+
+                if (showPremiumPaywall && appOperations.premiumPaywallEnabled) {
+                    PremiumPaywallDialog(
+                        appLanguage = appLanguage,
+                        useIndic = useIndic,
+                        settings = effectiveSettings,
+                        isAdmin = isAdmin,
+                        isEffectivePremium = isEffectivePremium,
+                        appOperations = appOperations,
+                        billingManager = billingManager,
+                        onDismiss = { showPremiumPaywall = false }
+                    )
                 }
             }
         }

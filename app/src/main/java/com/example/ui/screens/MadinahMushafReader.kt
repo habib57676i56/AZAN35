@@ -125,6 +125,7 @@ import com.example.core.hardware.shareDesignedVerseTextOrCard
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.i18n.formatNumerals
+import com.example.core.i18n.premiumStringsFor
 import com.example.data.firebase.UserSettingsDoc
 import com.example.ui.icons.MihrabIcons
 import com.example.domain.ArabicTextNormalizer
@@ -132,6 +133,7 @@ import com.example.domain.MushafAyahItem
 import com.example.domain.MushafPageModel
 import com.example.domain.QuranCatalog
 import com.example.ui.theme.AmiriQuranFontFamily
+import com.example.ui.theme.BurnishedGold
 import com.example.ui.theme.IslamicGeometricPatternCanvas
 import com.example.ui.theme.LiquidGlassCard
 import com.example.ui.theme.LiquidGlassPill
@@ -159,6 +161,9 @@ fun MadinahMushafReader(
     onExternalPageConsumed: () -> Unit,
     quranAudioEnabled: Boolean = true,
     aiAssistantEnabled: Boolean = true,
+    isEffectivePremium: Boolean = false,
+    bulkAudioGated: Boolean = false,
+    onOpenPremium: () -> Unit = {},
     onOpenAiAssistant: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -649,7 +654,24 @@ fun MadinahMushafReader(
                                     )
                                 }
                             }
-                            is AiUiState.Error -> Text(ts.message, color = MaterialTheme.colorScheme.error)
+                            is AiUiState.Error -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Text(ts.message, color = MaterialTheme.colorScheme.error)
+                                if (!isEffectivePremium && (ts.message.contains("بريميوم", ignoreCase = true) || ts.message.contains("Premium", ignoreCase = true))) {
+                                    val ps = remember(appLanguage) { premiumStringsFor(appLanguage) }
+                                    OutlinedButton(
+                                        onClick = {
+                                            selectedAyahForAction = null
+                                            onOpenPremium()
+                                        },
+                                        border = BorderStroke(1.dp, BurnishedGold),
+                                        modifier = Modifier.fillMaxWidth().testTag("tafsir_upgrade_premium_btn")
+                                    ) {
+                                        Icon(MihrabIcons.PremiumCrown, null, tint = BurnishedGold, modifier = Modifier.size(18.dp))
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(ps.upgradeCta, color = BurnishedGold)
+                                    }
+                                }
+                            }
                             else -> Unit
                         }
                     }
@@ -982,6 +1004,9 @@ fun MadinahMushafReader(
             appLanguage = appLanguage,
             strings = strings,
             useIndic = useIndic,
+            isEffectivePremium = isEffectivePremium,
+            bulkAudioGated = bulkAudioGated,
+            onOpenPremium = onOpenPremium,
             onSelectReciter = { reciter ->
                 recitationPlayer.setReciter(reciter)
                 viewModel.updateSettings(mapOf("preferredReciterId" to reciter.id))

@@ -41,6 +41,11 @@
         "qadaIsha": { "type": "integer" },
         "streakDays": { "type": "integer" },
         "khatmahPagesRead": { "type": "integer" },
+        "premiumActive": { "type": "boolean", "description": "Active Mihrab Premium entitlement flag" },
+        "premiumPlanId": { "type": "string", "enum": ["FREE", "MONTHLY", "YEARLY", "LIFETIME", "ADMIN_GRANT"] },
+        "premiumSource": { "type": "string", "enum": ["NONE", "GOOGLE_PLAY", "ADMIN_GRANT"] },
+        "premiumPurchaseToken": { "type": "string", "description": "Verified Google Play Billing purchase token" },
+        "premiumExpiresAtMs": { "type": "integer", "description": "Optional epoch millis expiration for admin VIP grants" },
         "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
         "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
       },

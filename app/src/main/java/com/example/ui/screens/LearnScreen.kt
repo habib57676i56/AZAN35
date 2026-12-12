@@ -81,6 +81,7 @@ import com.example.core.hardware.QuranTtsAudioPlayer
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.i18n.formatNumerals
+import com.example.core.i18n.premiumStringsFor
 import com.example.core.preferences.FeatureUsageTracker
 import com.example.core.preferences.SmartFeatureId
 import com.example.data.firebase.AppOperationsConfig
@@ -120,6 +121,8 @@ fun LearnScreen(
     onConsumePrefilledQuestion: () -> Unit = {},
     appOperations: AppOperationsConfig = AppOperationsConfig(),
     isAdmin: Boolean = false,
+    isEffectivePremium: Boolean = false,
+    onOpenPremium: () -> Unit = {},
     onOpenAdminVideos: () -> Unit = {}
 ) {
     val context = LocalContext.current
@@ -582,7 +585,10 @@ fun LearnScreen(
                         strings = strings,
                         prefilledAiQuestion = prefilledAiQuestion,
                         onConsumePrefilledQuestion = onConsumePrefilledQuestion,
-                        globalAiFlagEnabled = appOperations.aiAssistantEnabled
+                        globalAiFlagEnabled = appOperations.aiAssistantEnabled,
+                        useIndic = useIndic,
+                        isEffectivePremium = isEffectivePremium,
+                        onOpenPremium = onOpenPremium
                     )
                 }
                 4 -> item {
@@ -799,13 +805,23 @@ private fun AskAiAndKhutbahContent(
     strings: LocalizedStrings,
     prefilledAiQuestion: String?,
     onConsumePrefilledQuestion: () -> Unit,
-    globalAiFlagEnabled: Boolean
+    globalAiFlagEnabled: Boolean,
+    useIndic: Boolean,
+    isEffectivePremium: Boolean,
+    onOpenPremium: () -> Unit
 ) {
     val context = LocalContext.current
     val glass = LocalLiquidGlassPalette.current
+    val ps = remember(appLanguage) { premiumStringsFor(appLanguage) }
+    val useArabicDigits = useIndic && appLanguage.isArabicUi
     val companionState by aiViewModel.companionState.collectAsStateWithLifecycle()
     val chatHistory by aiViewModel.chatHistoryState.collectAsStateWithLifecycle()
     val aiConfig by aiViewModel.aiRuntimeConfig.collectAsStateWithLifecycle()
+    val appOps by aiViewModel.appOperationsState.collectAsStateWithLifecycle()
+    val aiPremiumFlag by aiViewModel.isEffectivePremiumState.collectAsStateWithLifecycle()
+    val todayRequestsUsed by aiViewModel.todayRequestsUsedState.collectAsStateWithLifecycle()
+    val effectiveDailyLimit by aiViewModel.effectiveDailyLimitState.collectAsStateWithLifecycle()
+    val effectiveIsPremium = isEffectivePremium || aiPremiumFlag
     val effectiveAiEnabled = aiConfig.enabled && globalAiFlagEnabled
     val hifzQuizState by aiViewModel.hifzQuizState.collectAsStateWithLifecycle()
     val khutbahState by aiViewModel.khutbahState.collectAsStateWithLifecycle()
@@ -886,7 +902,10 @@ private fun AskAiAndKhutbahContent(
                         }
                     }
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         LiquidGlassPill(
                             selected = aiSubMode == 0,
                             onClick = { aiSubMode = 0 },
@@ -901,6 +920,42 @@ private fun AskAiAndKhutbahContent(
                             label = strings.aiQuizTab,
                             modifier = Modifier.testTag("ai_mode_quiz")
                         )
+                    }
+
+                    if (appOps.premiumPaywallEnabled && appOps.premiumGateAiUnlimited) {
+                        Surface(
+                            onClick = onOpenPremium,
+                            color = if (effectiveIsPremium) BurnishedGold.copy(alpha = 0.16f) else glass.glassFill,
+                            shape = CircleShape,
+                            border = BorderStroke(1.dp, if (effectiveIsPremium) BurnishedGold else glass.glassBorder),
+                            modifier = Modifier.testTag("ai_quota_premium_pill")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Icon(
+                                    imageVector = MihrabIcons.PremiumCrown,
+                                    contentDescription = null,
+                                    tint = BurnishedGold,
+                                    modifier = Modifier.size(15.dp)
+                                )
+                                Text(
+                                    text = formatNumerals(
+                                        if (effectiveIsPremium) {
+                                            "${ps.badgeActiveVip} ($todayRequestsUsed/$effectiveDailyLimit)"
+                                        } else {
+                                            "${ps.aiQuotaLabelFree}: $todayRequestsUsed/$effectiveDailyLimit • ${ps.upgradeCta}"
+                                        },
+                                        useArabicDigits
+                                    ),
+                                    style = MaterialTheme.typography.labelMedium.withTabularNums(),
+                                    fontWeight = FontWeight.Bold,
+                                    color = if (effectiveIsPremium) BurnishedGold else MaterialTheme.colorScheme.primary
+                                )
+                            }
+                        }
                     }
 
                     if (!effectiveAiEnabled) {
@@ -1052,6 +1107,17 @@ private fun AskAiAndKhutbahContent(
                             is AiUiState.Error -> {
                                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                                     Text(s.message, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodyMedium)
+                                    if (!effectiveIsPremium && (s.message.contains("بريميوم", ignoreCase = true) || s.message.contains("Premium", ignoreCase = true))) {
+                                        OutlinedButton(
+                                            onClick = onOpenPremium,
+                                            border = BorderStroke(1.dp, BurnishedGold),
+                                            modifier = Modifier.fillMaxWidth().testTag("ai_chat_upgrade_premium_btn")
+                                        ) {
+                                            Icon(MihrabIcons.PremiumCrown, null, tint = BurnishedGold, modifier = Modifier.size(18.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text(ps.upgradeCta, color = BurnishedGold)
+                                        }
+                                    }
                                     if (isAppCheckTokenError(s.message)) {
                                         AppCheckInlineDiagnosticCard(appLanguage = appLanguage)
                                     }

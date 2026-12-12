@@ -1326,6 +1326,82 @@ object MihrabIcons {
     val FeatureFlags: ImageVector = Icons.Rounded.Flag
     val UsersManager: ImageVector = Icons.Rounded.Group
 
+    /** Bespoke Mihrab architectural crown with octagonal jewel tip for Mihrab Premium */
+    val PremiumCrown: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "MihrabPremiumCrown",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).apply {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(3.5f, 17.5f)
+                lineTo(2.5f, 8.5f)
+                lineTo(7.5f, 12.0f)
+                lineTo(12.0f, 5.0f)
+                lineTo(16.5f, 12.0f)
+                lineTo(21.5f, 8.5f)
+                lineTo(20.5f, 17.5f)
+                close()
+                moveTo(4.5f, 20.5f)
+                lineTo(19.5f, 20.5f)
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(12f, 2.2f)
+                lineTo(13.2f, 3.6f)
+                lineTo(12f, 5.0f)
+                lineTo(10.8f, 3.6f)
+                close()
+                moveTo(12f, 12.0f)
+                lineTo(13.4f, 13.7f)
+                lineTo(12f, 15.4f)
+                lineTo(10.6f, 13.7f)
+                close()
+            }
+        }.build()
+    }
+
+    /** Crisp cloud download icon for offline Surah & Juz audio packs */
+    val OfflineCloud: ImageVector by lazy {
+        ImageVector.Builder(
+            name = "MihrabOfflineCloud",
+            defaultWidth = 24.dp,
+            defaultHeight = 24.dp,
+            viewportWidth = 24f,
+            viewportHeight = 24f
+        ).apply {
+            path(
+                fill = null,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.0f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round
+            ) {
+                moveTo(7.2f, 18.0f)
+                horizontalLineTo(6.5f)
+                curveTo(4.0f, 18.0f, 2.2f, 16.2f, 2.2f, 13.8f)
+                curveTo(2.2f, 11.7f, 3.7f, 9.9f, 5.8f, 9.6f)
+                curveTo(6.6f, 6.7f, 9.2f, 4.8f, 12.2f, 4.8f)
+                curveTo(15.6f, 4.8f, 18.4f, 7.2f, 18.9f, 10.5f)
+                curveTo(20.6f, 11.0f, 21.8f, 12.5f, 21.8f, 14.3f)
+                curveTo(21.8f, 16.4f, 20.1f, 18.0f, 18.0f, 18.0f)
+                horizontalLineTo(16.8f)
+                moveTo(12.0f, 11.0f)
+                verticalLineTo(19.5f)
+                moveTo(9.0f, 16.5f)
+                lineTo(12.0f, 19.5f)
+                lineTo(15.0f, 16.5f)
+            }
+        }.build()
+    }
+
     val selectableAdhkarIconNames: List<String> = listOf(
         "WbSunny",
         "NightsStay",

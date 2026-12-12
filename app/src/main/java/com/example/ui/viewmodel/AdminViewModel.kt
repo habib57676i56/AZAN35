@@ -233,6 +233,11 @@ class AdminViewModel(
             adminRepository.setUserAdminRole(targetUid, makeAdmin)
         }
 
+    fun setUserPremium(targetUid: String, active: Boolean, expiresAtMs: Long = 0L) =
+        runAdminTask(if (active) "تم منح المستخدم باقة محراب بريميوم VIP ✓" else "تم إلغاء اشتراك بريميوم للمستخدم") {
+            adminRepository.setUserPremium(targetUid, active, expiresAtMs)
+        }
+
     fun exportFullDatabaseBackup() {
         if (!isAuthorized) return
         viewModelScope.launch {

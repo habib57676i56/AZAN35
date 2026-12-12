@@ -101,6 +101,7 @@ import com.example.core.hardware.encodeCompressedAvatarBitmapFromUri
 import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.LocalizedStrings
 import com.example.core.i18n.formatNumerals
+import com.example.core.i18n.premiumStringsFor
 import com.example.core.preferences.FeatureUsageTracker
 import com.example.core.preferences.SmartFeatureId
 import com.example.data.firebase.AdminAccess
@@ -155,9 +156,12 @@ fun ToolsScreen(
     initialSection: Int = 0,
     sectionNonce: Int = 0,
     appOperations: AppOperationsConfig = AppOperationsConfig(),
+    isEffectivePremium: Boolean = false,
+    onOpenPremium: () -> Unit = {},
     onSignOut: () -> Unit
 ) {
     val context = LocalContext.current
+    val glass = LocalLiquidGlassPalette.current
     val settingsState by viewModel.settingsState.collectAsStateWithLifecycle()
     val obligationsState by viewModel.obligationsState.collectAsStateWithLifecycle()
     val exportedJson by viewModel.exportedJson.collectAsStateWithLifecycle()
@@ -268,6 +272,80 @@ fun ToolsScreen(
                 )
             }
 
+            if (appOperations.premiumPaywallEnabled) {
+                item {
+                    val ps = remember(appLanguage) { premiumStringsFor(appLanguage) }
+                    LiquidGlassCard(
+                        onClick = onOpenPremium,
+                        shape = MihrabChamferShape(16.dp),
+                        containerColor = if (isEffectivePremium) {
+                            BurnishedGold.copy(alpha = 0.14f)
+                        } else {
+                            glass.glassFillStrong
+                        },
+                        borderColor = BurnishedGold.copy(alpha = if (isEffectivePremium) 0.72f else 0.45f),
+                        contentPadding = 16.dp,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("tools_premium_card")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            IconMedallion(
+                                icon = MihrabIcons.PremiumCrown,
+                                tint = BurnishedGold
+                            )
+                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Text(
+                                        text = ps.brandTitle,
+                                        style = MaterialTheme.typography.titleMedium,
+                                        fontWeight = FontWeight.Bold
+                                    )
+                                    Surface(
+                                        color = BurnishedGold.copy(alpha = 0.18f),
+                                        shape = CircleShape
+                                    ) {
+                                        Text(
+                                            text = if (isEffectivePremium) ps.badgeActiveVip else ps.badgeFreeTier,
+                                            style = MaterialTheme.typography.labelSmall,
+                                            fontWeight = FontWeight.Bold,
+                                            color = BurnishedGold,
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                                        )
+                                    }
+                                }
+                                Text(
+                                    text = ps.heroSubtitle,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = if (isEffectivePremium) MaterialTheme.colorScheme.primary else BurnishedGold
+                            ) {
+                                Text(
+                                    text = if (isEffectivePremium) ps.manageCta else ps.upgradeCta,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.Bold,
+                                    color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
             item {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -310,6 +388,8 @@ fun ToolsScreen(
                         isSuperAdmin = isSuperAdmin,
                         onOpenAdminDashboard = onOpenAdminDashboard,
                         appOperations = appOperations,
+                        isEffectivePremium = isEffectivePremium,
+                        onOpenPremium = onOpenPremium,
                         viewModel = viewModel,
                         onSignOut = onSignOut
                     )
@@ -1389,6 +1469,8 @@ private fun SettingsAndPrivacySection(
     isSuperAdmin: Boolean,
     onOpenAdminDashboard: () -> Unit,
     appOperations: AppOperationsConfig,
+    isEffectivePremium: Boolean,
+    onOpenPremium: () -> Unit,
     viewModel: MihrabViewModel,
     onSignOut: () -> Unit
 ) {
@@ -1844,6 +1926,8 @@ private fun SettingsAndPrivacySection(
                 )
             }
 
+            val ps = remember(appLanguage) { premiumStringsFor(appLanguage) }
+            val royalThemesLocked = appOperations.premiumPaywallEnabled && appOperations.premiumGateRoyalThemes && !isEffectivePremium
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 MihrabThemePreset.entries.forEach { preset ->
                     val swatchColor = when (preset) {
@@ -1852,11 +1936,21 @@ private fun SettingsAndPrivacySection(
                         MihrabThemePreset.MOSQUE_BLUE -> Color(0xFF124670)
                         MihrabThemePreset.WARM_PARCHMENT -> Color(0xFFA97B3A)
                     }
+                    val isRoyalPreset = preset == MihrabThemePreset.ROYAL_GOLD || preset == MihrabThemePreset.MOSQUE_BLUE
+                    val presetLocked = isRoyalPreset && royalThemesLocked
                     LiquidGlassPill(
                         selected = currentThemePreset == preset,
-                        onClick = { onChangeThemePreset(preset) },
-                        label = preset.labelFor(appLanguage),
-                        activeColor = swatchColor
+                        onClick = {
+                            if (presetLocked) {
+                                onOpenPremium()
+                            } else {
+                                onChangeThemePreset(preset)
+                            }
+                        },
+                        icon = if (presetLocked) MihrabIcons.PremiumCrown else null,
+                        label = if (presetLocked) "${preset.labelFor(appLanguage)} • ${ps.badgePro}" else preset.labelFor(appLanguage),
+                        activeColor = swatchColor,
+                        modifier = Modifier.testTag("theme_preset_${preset.name.lowercase()}")
                     )
                 }
             }
