@@ -84,7 +84,9 @@ service cloud.firestore {
              data.adhanVoiceId is string && data.adhanVoiceId.size() >= 1 && data.adhanVoiceId.size() <= 64 &&
              (!('perPrayerAdhanModes' in data) || isValidPerPrayerAdhanModes(data.perPrayerAdhanModes)) &&
              (!('customAdhanName' in data) || (data.customAdhanName is string && data.customAdhanName.size() <= 120)) &&
-             data.calculationMethod in ['MWL', 'ISNA', 'UMM_AL_QURA', 'EGYPTIAN', 'KARACHI'] &&
+             data.calculationMethod in ['MWL', 'ISNA', 'UMM_AL_QURA', 'EGYPTIAN', 'KARACHI', 'DIYANET', 'GULF', 'UAE', 'KUWAIT', 'QATAR', 'SINGAPORE', 'MOONSIGHTING'] &&
+             (!('asrSchool' in data) || data.asrSchool in ['STANDARD', 'HANAFI']) &&
+             (!('prayerTimeZoneId' in data) || (data.prayerTimeZoneId is string && data.prayerTimeZoneId.size() <= 64)) &&
              data.city is string && data.city.size() >= 1 && data.city.size() <= 80 &&
              (data.latitude is number && data.latitude >= -90 && data.latitude <= 90) &&
              (data.longitude is number && data.longitude >= -180 && data.longitude <= 180) &&
@@ -284,7 +286,7 @@ service cloud.firestore {
                          'preferredLanguage', 'themeMode', 'mushafPaper', 'fontScale',
                          'lastReadPage', 'lastReadSurah', 'lastReadAyah', 'preferredReciterId', 'adhanEnabled', 'adhanVoiceId',
                          'perPrayerAdhanModes', 'customAdhanName',
-                         'calculationMethod', 'city', 'latitude', 'longitude', 'hijriOffset', 'travelerMode', 'ramadanMode',
+                         'calculationMethod', 'asrSchool', 'prayerTimeZoneId', 'city', 'latitude', 'longitude', 'hijriOffset', 'travelerMode', 'ramadanMode',
                          'kidsMode', 'qadaFajr', 'qadaDhuhr', 'qadaAsr', 'qadaMaghrib', 'qadaIsha', 'streakDays',
                          'khatmahPagesRead', 'createdAt', 'updatedAt'
                        ]) &&
@@ -304,7 +306,7 @@ service cloud.firestore {
                              'displayName', 'email', 'photoUrl', 'preferredLanguage', 'themeMode', 'mushafPaper', 'fontScale',
                              'lastReadPage', 'lastReadSurah', 'lastReadAyah', 'preferredReciterId', 'adhanEnabled', 'adhanVoiceId',
                              'perPrayerAdhanModes', 'customAdhanName',
-                             'calculationMethod', 'city', 'latitude', 'longitude', 'hijriOffset', 'travelerMode', 'ramadanMode',
+                             'calculationMethod', 'asrSchool', 'prayerTimeZoneId', 'city', 'latitude', 'longitude', 'hijriOffset', 'travelerMode', 'ramadanMode',
                              'kidsMode', 'qadaFajr', 'qadaDhuhr', 'qadaAsr', 'qadaMaghrib', 'qadaIsha', 'streakDays',
                              'khatmahPagesRead', 'updatedAt'
                            ])
@@ -321,7 +323,7 @@ service cloud.firestore {
                              'preferredLanguage', 'themeMode', 'mushafPaper', 'fontScale',
                              'lastReadPage', 'lastReadSurah', 'lastReadAyah', 'preferredReciterId', 'adhanEnabled', 'adhanVoiceId',
                              'perPrayerAdhanModes', 'customAdhanName',
-                             'calculationMethod', 'city', 'latitude', 'longitude', 'hijriOffset', 'travelerMode', 'ramadanMode',
+                             'calculationMethod', 'asrSchool', 'prayerTimeZoneId', 'city', 'latitude', 'longitude', 'hijriOffset', 'travelerMode', 'ramadanMode',
                              'kidsMode', 'qadaFajr', 'qadaDhuhr', 'qadaAsr', 'qadaMaghrib', 'qadaIsha', 'streakDays',
                              'khatmahPagesRead', 'updatedAt'
                            ])

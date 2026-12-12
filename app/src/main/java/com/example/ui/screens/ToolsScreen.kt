@@ -100,6 +100,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.core.hardware.AladhanPrayerTimesClient
 import com.example.core.hardware.LauncherShortcutHelper
 import com.example.core.hardware.LauncherShortcutTarget
 import com.example.core.hardware.LocationAndMosqueLocator
@@ -118,8 +119,12 @@ import com.example.data.firebase.clearCustomAppCheckDebugToken
 import com.example.data.firebase.getAppCheckDebugSecret
 import com.example.data.firebase.getCustomAppCheckOverride
 import com.example.data.firebase.saveCustomAppCheckDebugToken
+import com.example.domain.AsrSchool
+import com.example.domain.CalculationMethod
 import com.example.domain.CalculatorsEngine
 import com.example.domain.IslamicLibraryData
+import com.example.domain.PrayerTimesEngine
+import java.util.TimeZone
 import com.example.ui.icons.MihrabIcons
 import com.example.ui.theme.AmiriFontFamily
 import com.example.ui.theme.AppThemeMode
@@ -1400,6 +1405,8 @@ private fun SettingsAndPrivacySection(
     val isLocatingGps by viewModel.isLocatingGps.collectAsStateWithLifecycle()
     val locationNotice by viewModel.locationNotice.collectAsStateWithLifecycle()
     val manualOffsets by viewModel.manualOffsets.collectAsStateWithLifecycle()
+    val isSyncingPrayerTimes by viewModel.isSyncingPrayerTimes.collectAsStateWithLifecycle()
+    val prayerPrecisionVersion by viewModel.prayerPrecisionVersion.collectAsStateWithLifecycle()
 
     var persistentBarEnabled by remember { mutableStateOf(PrayerStatusNotificationManager.isEnabled(context)) }
     var shortcutFeedback by remember { mutableStateOf<String?>(null) }
@@ -1496,6 +1503,17 @@ private fun SettingsAndPrivacySection(
         }
 
         // 1. GPS Location & Prayer Precision Control
+        val activeTz = remember(settings.prayerTimeZoneId, settings.city, settings.latitude, settings.longitude, prayerPrecisionVersion) {
+            PrayerTimesEngine.resolveTimeZone(
+                prayerTimeZoneId = settings.prayerTimeZoneId,
+                city = settings.city,
+                latitude = settings.latitude,
+                longitude = settings.longitude
+            )
+        }
+        val activeTzBadge = remember(activeTz) { PrayerTimesEngine.formatTimeZoneOffsetBadge(activeTz) }
+        val activeMethod = CalculationMethod.fromId(settings.calculationMethod)
+        val activeSchool = AsrSchool.fromId(settings.asrSchool)
         LiquidGlassCard(shape = RoundedCornerShape(24.dp), containerColor = glass.glassFillStrong) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Icon(Icons.Rounded.MyLocation, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
@@ -1514,6 +1532,38 @@ private fun SettingsAndPrivacySection(
                 style = MaterialTheme.typography.bodyMedium.withTabularNums(),
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            Text(
+                text = appLanguage.pick(
+                    "المنطقة الزمنية: ${activeTz.id} ($activeTzBadge) • ${activeMethod.localizedName(appLanguage)}",
+                    "Timezone: ${activeTz.id} ($activeTzBadge) • ${activeMethod.localizedName(appLanguage)}",
+                    "Vaqt mintaqasi: ${activeTz.id} ($activeTzBadge) • ${activeMethod.localizedName(appLanguage)}"
+                ),
+                style = MaterialTheme.typography.bodySmall.withTabularNums(),
+                color = MaterialTheme.colorScheme.primary
+            )
+            Text(
+                text = appLanguage.pick("مذهب صلاة العصر", "Asr Jurisprudence School", "Asr mazhabi"),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                AsrSchool.entries.forEach { school ->
+                    val selected = activeSchool == school
+                    LiquidGlassPill(
+                        selected = selected,
+                        onClick = {
+                            viewModel.updateSettings(mapOf("asrSchool" to school.id))
+                            viewModel.syncOnlinePrayerTimes(settings.copy(asrSchool = school.id), force = true)
+                        },
+                        label = if (school == AsrSchool.STANDARD) {
+                            appLanguage.pick("الجمهور (١×)", "Standard (1x)", "Standart (1x)")
+                        } else {
+                            appLanguage.pick("الحنفي (٢×)", "Hanafi (2x)", "Hanafiy (2x)")
+                        },
+                        modifier = Modifier.weight(1f).testTag("tools_asr_school_${school.id.lowercase()}")
+                    )
+                }
+            }
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
                 Button(
                     onClick = {
@@ -1544,20 +1594,35 @@ private fun SettingsAndPrivacySection(
                         Text(strings.detectMyLocation)
                     }
                 }
-                if (!LocationAndMosqueLocator.isLocationEnabled(context)) {
-                    OutlinedButton(
-                        onClick = {
-                            runCatching {
-                                context.startActivity(
-                                    Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }
-                        },
-                        shape = RoundedCornerShape(16.dp)
-                    ) {
-                        Text(appLanguage.pick("تفعيل GPS", "GPS Settings", "GPS yoqish"))
+                OutlinedButton(
+                    onClick = { viewModel.syncOnlinePrayerTimes(settings, force = true) },
+                    enabled = !isSyncingPrayerTimes,
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.testTag("tools_sync_prayer_precision_button")
+                ) {
+                    if (isSyncingPrayerTimes) {
+                        CircularProgressIndicator(modifier = Modifier.size(15.dp), strokeWidth = 2.dp)
+                    } else {
+                        Icon(Icons.Rounded.Refresh, null, modifier = Modifier.size(18.dp))
                     }
+                    Spacer(Modifier.width(4.dp))
+                    Text(appLanguage.pick("تحقق فلكي", "Verify", "Tekshirish"))
+                }
+            }
+            if (!LocationAndMosqueLocator.isLocationEnabled(context)) {
+                OutlinedButton(
+                    onClick = {
+                        runCatching {
+                            context.startActivity(
+                                Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS)
+                                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                            )
+                        }
+                    },
+                    shape = RoundedCornerShape(16.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(appLanguage.pick("تفعيل GPS من إعدادات الهاتف", "Enable GPS in System Settings", "Sozlamalarda GPS yoqish"))
                 }
             }
             if (!locationNotice.isNullOrBlank()) {

@@ -555,3 +555,33 @@ test("Custom profile photo data URI and islamicVideos catalog enforce rules pari
   await assertFails(aliceDb.collection("islamicVideos").get());
   await assertSucceeds(superAdminDb.collection("islamicVideos").get());
 });
+
+test("Prayer precision fields (regional calculationMethod, asrSchool, prayerTimeZoneId) enforce rules parity", async () => {
+  const past = new Date(Date.now() - 5000);
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID).firestore();
+  await assertSucceeds(aliceDb.collection("users").doc(ALICE_UID).set(validUserSettings(ALICE_UID, past)));
+
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      calculationMethod: "DIYANET",
+      asrSchool: "HANAFI",
+      prayerTimeZoneId: "Asia/Damascus",
+      updatedAt: new Date(Date.now() - 1000),
+    })
+  );
+
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      calculationMethod: "UNKNOWN_METHOD",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+
+  await assertFails(
+    aliceDb.collection("users").doc(ALICE_UID).update({
+      asrSchool: "INVALID_SCHOOL",
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+});
+

@@ -430,15 +430,31 @@ private fun AuthenticatedMihrabShell(
     val arabicPrimary = appLanguage == AppLanguage.ARABIC || appLanguage == AppLanguage.URDU
     val strings = remember(appLanguage) { stringsFor(appLanguage) }
     val manualOffsets by mihrabViewModel.manualOffsets.collectAsStateWithLifecycle()
+    val prayerPrecisionVersion by mihrabViewModel.prayerPrecisionVersion.collectAsStateWithLifecycle()
+    val todayDateKey = mihrabViewModel.todayDateKey()
 
     LaunchedEffect(
         effectiveSettings.city,
         effectiveSettings.latitude,
         effectiveSettings.longitude,
         effectiveSettings.calculationMethod,
+        effectiveSettings.asrSchool,
+        todayDateKey
+    ) {
+        mihrabViewModel.syncOnlinePrayerTimes(effectiveSettings)
+    }
+
+    LaunchedEffect(
+        effectiveSettings.city,
+        effectiveSettings.latitude,
+        effectiveSettings.longitude,
+        effectiveSettings.calculationMethod,
+        effectiveSettings.asrSchool,
+        effectiveSettings.prayerTimeZoneId,
         effectiveSettings.travelerMode,
         effectiveSettings.hijriOffset,
         manualOffsets,
+        prayerPrecisionVersion,
         appLanguage,
         useIndic,
         appOperations.persistentPrayerNotificationAllowed
@@ -458,12 +474,15 @@ private fun AuthenticatedMihrabShell(
         effectiveSettings.latitude,
         effectiveSettings.longitude,
         effectiveSettings.calculationMethod,
+        effectiveSettings.asrSchool,
+        effectiveSettings.prayerTimeZoneId,
         effectiveSettings.travelerMode,
         effectiveSettings.hijriOffset,
         effectiveSettings.adhanEnabled,
         effectiveSettings.adhanVoiceId,
         effectiveSettings.perPrayerAdhanModes,
         manualOffsets,
+        prayerPrecisionVersion,
         appLanguage,
         useIndic,
         localPrefs?.customAdhanLocalPath

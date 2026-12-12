@@ -131,6 +131,7 @@ fun LearnScreen(
     val settingsState by viewModel.settingsState.collectAsStateWithLifecycle()
     val logsState by viewModel.prayerLogsState.collectAsStateWithLifecycle()
     val manualOffsets by viewModel.manualOffsets.collectAsStateWithLifecycle()
+    val prayerPrecisionVersion by viewModel.prayerPrecisionVersion.collectAsStateWithLifecycle()
     val videos by viewModel.videosState.collectAsStateWithLifecycle()
 
     val isArabicUi = appLanguage.isArabicUi
@@ -151,7 +152,7 @@ fun LearnScreen(
     val allMonthsWhiteDays = remember(hijriToday, settings.hijriOffset, appLanguage) {
         HijriCalendarEngine.allMonthsWhiteDaysSchedule(Calendar.getInstance(), settings.hijriOffset.toInt(), appLanguage)
     }
-    val schedule = remember(settings, manualOffsets) { viewModel.computeSchedule(settings, manualOffsets) }
+    val schedule = remember(settings, manualOffsets, prayerPrecisionVersion) { viewModel.computeSchedule(settings, manualOffsets) }
 
     var activeSection by remember { mutableIntStateOf(initialSubTab) } // 0=Calendar&Ramadan, 1=Knowledge, 2=Noorania, 3=AskAI
     LaunchedEffect(initialSubTab, subTabTriggerNonce) {

@@ -39,7 +39,8 @@ data class DetectedLocationResult(
     val latitude: Double,
     val longitude: Double,
     val cityLabel: String,
-    val countryLabel: String
+    val countryLabel: String,
+    val countryCode: String = ""
 )
 
 object LocationAndMosqueLocator {
@@ -101,7 +102,7 @@ object LocationAndMosqueLocator {
         }
 
         val resolved = fix ?: return null
-        val (city, country) = reverseGeocodeCity(context, resolved.latitude, resolved.longitude)
+        val (city, country, countryCode) = reverseGeocodeCity(context, resolved.latitude, resolved.longitude)
         val label = listOf(city, country).filter { it.isNotBlank() }.joinToString(", ")
             .ifBlank { "${String.format(Locale.US, "%.2f", resolved.latitude)}, ${String.format(Locale.US, "%.2f", resolved.longitude)}" }
 
@@ -109,7 +110,8 @@ object LocationAndMosqueLocator {
             latitude = resolved.latitude,
             longitude = resolved.longitude,
             cityLabel = label.take(80),
-            countryLabel = country
+            countryLabel = country,
+            countryCode = countryCode
         )
     }
 
@@ -157,7 +159,7 @@ object LocationAndMosqueLocator {
         context: Context,
         lat: Double,
         lng: Double
-    ): Pair<String, String> = withContext(Dispatchers.IO) {
+    ): Triple<String, String, String> = withContext(Dispatchers.IO) {
         runCatching {
             val geocoder = Geocoder(context, Locale.getDefault())
             @Suppress("DEPRECATION")
@@ -165,8 +167,9 @@ object LocationAndMosqueLocator {
             val addr = addresses?.firstOrNull()
             val city = addr?.locality ?: addr?.subAdminArea ?: addr?.adminArea ?: ""
             val country = addr?.countryName ?: ""
-            city to country
-        }.getOrDefault("" to "")
+            val countryCode = addr?.countryCode ?: ""
+            Triple(city, country, countryCode)
+        }.getOrDefault(Triple("", "", ""))
     }
 
     suspend fun fetchNearbyMosques(

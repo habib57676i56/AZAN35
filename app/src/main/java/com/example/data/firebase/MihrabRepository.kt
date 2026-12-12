@@ -159,6 +159,8 @@ class MihrabRepository(
                     ),
                     "customAdhanName" to "",
                     "calculationMethod" to "MWL",
+                    "asrSchool" to "STANDARD",
+                    "prayerTimeZoneId" to "",
                     "city" to "Makkah",
                     "latitude" to 21.4225,
                     "longitude" to 39.8262,

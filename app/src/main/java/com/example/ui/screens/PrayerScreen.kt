@@ -126,6 +126,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.R
 import com.example.core.hardware.AdhanAudioPlayer
 import com.example.core.hardware.AdhanRuntimeController
+import com.example.core.hardware.AladhanPrayerTimesClient
 import com.example.core.hardware.LauncherShortcutHelper
 import com.example.core.hardware.LauncherShortcutTarget
 import com.example.core.hardware.LocationAndMosqueLocator
@@ -142,6 +143,7 @@ import com.example.core.preferences.SmartFeatureId
 import com.example.data.firebase.AdhanAlertMode
 import com.example.data.firebase.AppOperationsConfig
 import com.example.data.firebase.UserSettingsDoc
+import com.example.domain.AsrSchool
 import com.example.domain.CalculationMethod
 import com.example.domain.HijriCalendarEngine
 import com.example.domain.IslamicLibraryData
@@ -166,6 +168,7 @@ import com.example.ui.viewmodel.UiState
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.util.Calendar
+import java.util.TimeZone
 
 private val DAILY_AYAH_PAIRS by lazy {
     QuranContentData.surahs.flatMap { s -> s.ayahs.map { s to it } }
@@ -208,6 +211,8 @@ fun PrayerScreen(
     val nearbyMosques by viewModel.nearbyMosques.collectAsStateWithLifecycle()
     val nearbyMosquesLoading by viewModel.nearbyMosquesLoading.collectAsStateWithLifecycle()
     val isLocatingGps by viewModel.isLocatingGps.collectAsStateWithLifecycle()
+    val isSyncingPrayerTimes by viewModel.isSyncingPrayerTimes.collectAsStateWithLifecycle()
+    val prayerPrecisionVersion by viewModel.prayerPrecisionVersion.collectAsStateWithLifecycle()
     val locationNotice by viewModel.locationNotice.collectAsStateWithLifecycle()
     val usageVersion by FeatureUsageTracker.countsVersion.collectAsStateWithLifecycle()
 
@@ -216,7 +221,7 @@ fun PrayerScreen(
     val todayKey = viewModel.todayDateKey()
     val todayLog = logs.firstOrNull { it.dateKey == todayKey }
 
-    val schedule = remember(settings, manualOffsets) {
+    val schedule = remember(settings, manualOffsets, prayerPrecisionVersion) {
         viewModel.computeSchedule(settings, manualOffsets)
     }
     val hijriToday = remember(settings) { viewModel.computeHijriToday(settings) }
@@ -303,16 +308,17 @@ fun PrayerScreen(
         }
     }
 
-    var nowMinutes by remember {
+    var nowMinutes by remember(schedule.timeZoneId) {
         mutableIntStateOf(
-            Calendar.getInstance().let {
+            Calendar.getInstance(TimeZone.getTimeZone(schedule.timeZoneId)).let {
                 it.get(Calendar.HOUR_OF_DAY) * 60 + it.get(Calendar.MINUTE)
             }
         )
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(schedule.timeZoneId) {
+        val activeTz = TimeZone.getTimeZone(schedule.timeZoneId)
         while (true) {
-            val cal = Calendar.getInstance()
+            val cal = Calendar.getInstance(activeTz)
             val minuteOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
             if (nowMinutes != minuteOfDay) {
                 nowMinutes = minuteOfDay
@@ -469,7 +475,19 @@ fun PrayerScreen(
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
+                                Column(
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .clickable { showMethodSheet = true }
+                                        .testTag("hero_method_precision_header")
+                                ) {
+                                    val activeMethod = CalculationMethod.fromId(settings.calculationMethod)
+                                    val activeSchool = AsrSchool.fromId(settings.asrSchool)
+                                    val tzBadge = remember(schedule.timeZoneId) {
+                                        PrayerTimesEngine.formatTimeZoneOffsetBadge(
+                                            TimeZone.getTimeZone(schedule.timeZoneId)
+                                        )
+                                    }
                                     Text(
                                         text = formatNumerals(hijriToday.formattedFor(appLanguage), useArabicDigits),
                                         style = MaterialTheme.typography.labelLarge,
@@ -478,12 +496,32 @@ fun PrayerScreen(
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
-                                        text = "${settings.city} • ${CalculationMethod.fromId(settings.calculationMethod).id}",
+                                        text = "${settings.city} • ${activeMethod.localizedName(appLanguage)}",
                                         style = MaterialTheme.typography.bodyMedium,
-                                        color = Color.White.copy(alpha = 0.86f),
+                                        color = Color.White.copy(alpha = 0.90f),
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                    ) {
+                                        Text(
+                                            text = "$tzBadge • ${if (activeSchool == AsrSchool.HANAFI) appLanguage.pick("العصر: حنفي", "Asr: Hanafi", "Asr: Hanafiy") else appLanguage.pick("العصر: جمهور", "Asr: Standard", "Asr: Standart")}",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = Color.White.copy(alpha = 0.72f),
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (schedule.isOnlineVerified) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.CheckCircle,
+                                                contentDescription = appLanguage.pick("مواقيت موثقة فلكياً", "Astronomically verified", "Astronomik tasdiqlangan"),
+                                                tint = LuminousMintEmerald,
+                                                modifier = Modifier.size(13.dp)
+                                            )
+                                        }
+                                    }
                                 }
                                 Spacer(Modifier.width(8.dp))
                                 Surface(
@@ -628,6 +666,7 @@ fun PrayerScreen(
                                 LiveHeroCountdownRing(
                                     nextPrayerTimeMinutes = nextPrayerEntry.timeMinutes,
                                     prevPrayerTimeMinutes = prevPrayerEntry.timeMinutes,
+                                    timeZoneId = schedule.timeZoneId,
                                     appLanguage = appLanguage,
                                     useArabicDigits = useArabicDigits
                                 )
@@ -2657,6 +2696,14 @@ fun PrayerScreen(
     }
 
     if (showMethodSheet) {
+        var autoSyncAladhan by remember(prayerPrecisionVersion) {
+            mutableStateOf(AladhanPrayerTimesClient.isAutoSyncEnabled(context))
+        }
+        val activeTz = remember(schedule.timeZoneId) { TimeZone.getTimeZone(schedule.timeZoneId) }
+        val activeTzBadge = remember(activeTz) { PrayerTimesEngine.formatTimeZoneOffsetBadge(activeTz) }
+        val activeSchool = AsrSchool.fromId(settings.asrSchool)
+        val hasAnyManualOffset = manualOffsets.values.any { it != 0 }
+
         ModalBottomSheet(
             onDismissRequest = { showMethodSheet = false },
             containerColor = glass.glassFillStrong
@@ -2669,14 +2716,144 @@ fun PrayerScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Text(
-                    appLanguage.pick("طريقة الحساب والتعديلات اليدوية", "Calculation Method & Manual Offsets", "Hisoblash usuli va qo'lda tuzatish"),
+                    appLanguage.pick(
+                        "دقة المواقيت وطريقة الحساب",
+                        "Prayer Precision & Calculation Method",
+                        "Namoz vaqtlari aniqligi va hisoblash usuli"
+                    ),
                     style = MaterialTheme.typography.headlineMedium
                 )
-                CalculationMethod.entries.forEach { method ->
+
+                LiquidGlassCard(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.35f),
+                    contentPadding = 12.dp
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                            Text(
+                                text = "${settings.city} • ${activeTz.id} ($activeTzBadge)",
+                                style = MaterialTheme.typography.titleSmall.withTabularNums(),
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                text = if (schedule.isOnlineVerified) {
+                                    appLanguage.pick(
+                                        "موثّقة فلكياً عبر الخادم (دقة ثانية)",
+                                        "Astronomically verified online",
+                                        "Server orqali astronomik tasdiqlangan"
+                                    )
+                                } else {
+                                    appLanguage.pick(
+                                        "محسوبة فلكياً محلياً بدقة عالية (ثنائية المراحل)",
+                                        "High-precision local 2-pass astronomical engine",
+                                        "Yuqori aniqlikdagi mahalliy astronomik hisob"
+                                    )
+                                },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (schedule.isOnlineVerified) LuminousMintEmerald else MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        OutlinedButton(
+                            onClick = { viewModel.syncOnlinePrayerTimes(settings, force = true) },
+                            enabled = !isSyncingPrayerTimes,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.testTag("method_sheet_sync_online_button")
+                        ) {
+                            if (isSyncingPrayerTimes) {
+                                CircularProgressIndicator(modifier = Modifier.size(14.dp), strokeWidth = 2.dp)
+                            } else {
+                                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(16.dp))
+                            }
+                            Spacer(Modifier.width(4.dp))
+                            Text(appLanguage.pick("مزامنة", "Sync", "Yangilash"))
+                        }
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Text(
+                            text = appLanguage.pick(
+                                "المطابقة التلقائية مع التقويم الرسمي عبر الإنترنت",
+                                "Auto-verify with official online timetables",
+                                "Rasmiy jadval bilan avtomatik solishtirish"
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
+                            modifier = Modifier.weight(1f)
+                        )
+                        Switch(
+                            checked = autoSyncAladhan,
+                            onCheckedChange = { enabled ->
+                                autoSyncAladhan = enabled
+                                AladhanPrayerTimesClient.setAutoSyncEnabled(context, enabled)
+                                if (enabled) {
+                                    viewModel.syncOnlinePrayerTimes(settings, force = true)
+                                }
+                            },
+                            modifier = Modifier.testTag("method_sheet_auto_verify_switch")
+                        )
+                    }
+                }
+
+                Text(
+                    appLanguage.pick("مذهب وقت صلاة العصر", "Asr Jurisprudence School", "Asr vaqti mazhabi"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                AsrSchool.entries.forEach { school ->
+                    val selected = activeSchool == school
                     LiquidGlassCard(
-                        onClick = { viewModel.updateSettings(mapOf("calculationMethod" to method.id)) },
-                        containerColor = if (settings.calculationMethod == method.id) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else glass.glassFill,
-                        contentPadding = 12.dp
+                        onClick = {
+                            viewModel.updateSettings(mapOf("asrSchool" to school.id))
+                            viewModel.syncOnlinePrayerTimes(settings.copy(asrSchool = school.id), force = true)
+                        },
+                        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else glass.glassFill,
+                        contentPadding = 12.dp,
+                        modifier = Modifier.testTag("asr_school_${school.id.lowercase()}")
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text(
+                                text = school.labelFor(appLanguage),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Checkbox(
+                                checked = selected,
+                                onCheckedChange = {
+                                    viewModel.updateSettings(mapOf("asrSchool" to school.id))
+                                    viewModel.syncOnlinePrayerTimes(settings.copy(asrSchool = school.id), force = true)
+                                }
+                            )
+                        }
+                    }
+                }
+
+                HorizontalDivider(color = glass.glassBorder)
+                Text(
+                    appLanguage.pick("جهة وهيئة الحساب", "Calculation Authority", "Hisoblash tashkiloti"),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                CalculationMethod.entries.forEach { method ->
+                    val selected = settings.calculationMethod == method.id
+                    LiquidGlassCard(
+                        onClick = {
+                            viewModel.updateSettings(mapOf("calculationMethod" to method.id))
+                            viewModel.syncOnlinePrayerTimes(settings.copy(calculationMethod = method.id), force = true)
+                        },
+                        containerColor = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.6f) else glass.glassFill,
+                        contentPadding = 12.dp,
+                        modifier = Modifier.testTag("calc_method_${method.id.lowercase()}")
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -2684,7 +2861,7 @@ fun PrayerScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
-                                Text(method.displayName, style = MaterialTheme.typography.titleMedium)
+                                Text(method.localizedName(appLanguage), style = MaterialTheme.typography.titleMedium)
                                 Text(
                                     "Fajr ${method.fajrAngle}° • Isha ${method.ishaIntervalMin?.let { "$it min" } ?: "${method.ishaAngle}°"}",
                                     style = MaterialTheme.typography.bodyMedium,
@@ -2692,17 +2869,34 @@ fun PrayerScreen(
                                 )
                             }
                             Checkbox(
-                                checked = settings.calculationMethod == method.id,
-                                onCheckedChange = { viewModel.updateSettings(mapOf("calculationMethod" to method.id)) }
+                                checked = selected,
+                                onCheckedChange = {
+                                    viewModel.updateSettings(mapOf("calculationMethod" to method.id))
+                                    viewModel.syncOnlinePrayerTimes(settings.copy(calculationMethod = method.id), force = true)
+                                }
                             )
                         }
                     }
                 }
                 HorizontalDivider(color = glass.glassBorder)
-                Text(
-                    appLanguage.pick("تعديل الدقائق يدوياً", "Manual Minute Adjustments", "Daqiqalarni qo'lda moslash"),
-                    style = MaterialTheme.typography.titleMedium
-                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        appLanguage.pick("تعديل الدقائق يدوياً (اختياري)", "Manual Minute Adjustments", "Daqiqalarni qo'lda moslash"),
+                        style = MaterialTheme.typography.titleMedium
+                    )
+                    if (hasAnyManualOffset) {
+                        TextButton(
+                            onClick = { viewModel.resetPrayerOffsets() },
+                            modifier = Modifier.testTag("reset_manual_offsets_button")
+                        ) {
+                            Text(appLanguage.pick("إعادة ضبط (٠)", "Reset (0)", "Tiklash (0)"))
+                        }
+                    }
+                }
                 listOf(
                     "fajr" to schedule.fajr.nameFor(appLanguage),
                     "dhuhr" to schedule.dhuhr.nameFor(appLanguage),
@@ -2722,7 +2916,7 @@ fun PrayerScreen(
                                 Icon(Icons.Rounded.Remove, "Minus 1 min")
                             }
                             Text(
-                                "${if (offset > 0) "+" else ""}$offset min",
+                                formatNumerals("${if (offset > 0) "+" else ""}$offset min", useArabicDigits),
                                 style = MaterialTheme.typography.titleMedium.withTabularNums()
                             )
                             IconButton(onClick = { viewModel.adjustPrayerOffset(key, 1) }) {
@@ -3079,22 +3273,24 @@ private fun PrayerRowItem(
 private fun LiveHeroCountdownRing(
     nextPrayerTimeMinutes: Int,
     prevPrayerTimeMinutes: Int,
+    timeZoneId: String,
     appLanguage: AppLanguage,
     useArabicDigits: Boolean
 ) {
-    var nowSeconds by remember {
+    var nowSeconds by remember(timeZoneId) {
         mutableIntStateOf(
-            Calendar.getInstance().let {
+            Calendar.getInstance(TimeZone.getTimeZone(timeZoneId)).let {
                 it.get(Calendar.HOUR_OF_DAY) * 3600 +
                     it.get(Calendar.MINUTE) * 60 +
                     it.get(Calendar.SECOND)
             }
         )
     }
-    LaunchedEffect(Unit) {
+    LaunchedEffect(timeZoneId) {
+        val activeTz = TimeZone.getTimeZone(timeZoneId)
         while (true) {
             delay(1000L)
-            val cal = Calendar.getInstance()
+            val cal = Calendar.getInstance(activeTz)
             nowSeconds = cal.get(Calendar.HOUR_OF_DAY) * 3600 +
                 cal.get(Calendar.MINUTE) * 60 +
                 cal.get(Calendar.SECOND)

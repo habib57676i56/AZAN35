@@ -3,23 +3,182 @@ package com.example.domain
 import com.example.core.i18n.AppLanguage
 import java.util.Calendar
 import java.util.TimeZone
-import kotlin.math.*
+import kotlin.math.abs
+import kotlin.math.acos
+import kotlin.math.asin
+import kotlin.math.atan
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.pow
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+import kotlin.math.tan
+
+enum class AsrSchool(
+    val id: String,
+    val shadowFactor: Double,
+    val aladhanSchool: Int,
+    val labelAr: String,
+    val labelEn: String,
+    val labelUz: String
+) {
+    STANDARD(
+        id = "STANDARD",
+        shadowFactor = 1.0,
+        aladhanSchool = 0,
+        labelAr = "الجمهور (الشافعي والمالكي والحنبلي — ظلّ واحد)",
+        labelEn = "Standard (Shafi'i, Maliki, Hanbali — 1x)",
+        labelUz = "Standart (Shofeiy, Molikiy, Hanbaliy)"
+    ),
+    HANAFI(
+        id = "HANAFI",
+        shadowFactor = 2.0,
+        aladhanSchool = 1,
+        labelAr = "الحنفي (ظلّان)",
+        labelEn = "Hanafi (2x shadow)",
+        labelUz = "Hanafiy (2 baravar soya)"
+    );
+
+    fun labelFor(language: AppLanguage): String = language.pick(labelAr, labelEn, labelUz)
+
+    companion object {
+        fun fromId(id: String?): AsrSchool =
+            entries.firstOrNull { it.id == id } ?: STANDARD
+    }
+}
 
 enum class CalculationMethod(
     val id: String,
     val displayName: String,
+    val displayNameAr: String,
+    val displayNameUz: String,
     val fajrAngle: Double,
     val ishaAngle: Double,
-    val ishaIntervalMin: Int? = null
+    val ishaIntervalMin: Int? = null,
+    val aladhanMethodId: Int = 3,
+    val methodOffsetsMin: Map<String, Int> = emptyMap()
 ) {
-    MWL("MWL", "Muslim World League", 18.0, 17.0),
-    ISNA("ISNA", "ISNA (North America)", 15.0, 15.0),
-    UMM_AL_QURA("UMM_AL_QURA", "Umm al-Qura (Makkah)", 18.5, 0.0, 90),
-    EGYPTIAN("EGYPTIAN", "Egyptian General Authority", 19.5, 17.5),
-    KARACHI("KARACHI", "Univ. of Islamic Sciences, Karachi", 18.0, 18.0);
+    MWL(
+        id = "MWL",
+        displayName = "Muslim World League",
+        displayNameAr = "رابطة العالم الإسلامي",
+        displayNameUz = "Musulmonlar Jahon Ligasi",
+        fajrAngle = 18.0,
+        ishaAngle = 17.0,
+        aladhanMethodId = 3
+    ),
+    UMM_AL_QURA(
+        id = "UMM_AL_QURA",
+        displayName = "Umm al-Qura (Makkah)",
+        displayNameAr = "تقويم أم القرى (مكة والسعودية)",
+        displayNameUz = "Umm al-Qura (Makka)",
+        fajrAngle = 18.5,
+        ishaAngle = 0.0,
+        ishaIntervalMin = 90,
+        aladhanMethodId = 4
+    ),
+    EGYPTIAN(
+        id = "EGYPTIAN",
+        displayName = "Egyptian General Authority (Syria / Egypt)",
+        displayNameAr = "الهيئة المصرية العامة (مصر والشام والعراق)",
+        displayNameUz = "Misr Bosh Boshqarmasi",
+        fajrAngle = 19.5,
+        ishaAngle = 17.5,
+        aladhanMethodId = 5
+    ),
+    DIYANET(
+        id = "DIYANET",
+        displayName = "Diyanet (Türkiye & Central Asia)",
+        displayNameAr = "رئاسة الشؤون الدينية (تركيا وآسيا الوسطى)",
+        displayNameUz = "Diyanet (Turkiya va O'rta Osiyo)",
+        fajrAngle = 18.0,
+        ishaAngle = 17.0,
+        aladhanMethodId = 13,
+        methodOffsetsMin = mapOf("sunrise" to -7, "dhuhr" to 5, "asr" to 4, "maghrib" to 7)
+    ),
+    UAE(
+        id = "UAE",
+        displayName = "Dubai / UAE Official",
+        displayNameAr = "دائرة الشؤون الإسلامية (الإمارات ودبي)",
+        displayNameUz = "BAA / Dubay rasmiy usuli",
+        fajrAngle = 18.2,
+        ishaAngle = 18.2,
+        aladhanMethodId = 16,
+        methodOffsetsMin = mapOf("dhuhr" to 2, "maghrib" to 2)
+    ),
+    KUWAIT(
+        id = "KUWAIT",
+        displayName = "Kuwait Awqaf Ministry",
+        displayNameAr = "وزارة الأوقاف الكويتية",
+        displayNameUz = "Quvayt Vaqf vazirligi",
+        fajrAngle = 18.0,
+        ishaAngle = 17.5,
+        aladhanMethodId = 9
+    ),
+    QATAR(
+        id = "QATAR",
+        displayName = "Qatar Calendar House",
+        displayNameAr = "دار التقويم القطري",
+        displayNameUz = "Qatar rasmiy taqvimi",
+        fajrAngle = 18.0,
+        ishaAngle = 0.0,
+        ishaIntervalMin = 90,
+        aladhanMethodId = 10
+    ),
+    GULF(
+        id = "GULF",
+        displayName = "Gulf Region",
+        displayNameAr = "دول الخليج العربي",
+        displayNameUz = "Ko'rfaz mintaqasi",
+        fajrAngle = 19.5,
+        ishaAngle = 0.0,
+        ishaIntervalMin = 90,
+        aladhanMethodId = 8
+    ),
+    KARACHI(
+        id = "KARACHI",
+        displayName = "Univ. of Islamic Sciences, Karachi",
+        displayNameAr = "جامعة العلوم الإسلامية (كراتشي / آسيا)",
+        displayNameUz = "Karachi Islom Universiteti",
+        fajrAngle = 18.0,
+        ishaAngle = 18.0,
+        aladhanMethodId = 1
+    ),
+    ISNA(
+        id = "ISNA",
+        displayName = "ISNA (North America)",
+        displayNameAr = "الجمعية الإسلامية بأمريكا الشمالية (ISNA)",
+        displayNameUz = "ISNA (Shimoliy Amerika)",
+        fajrAngle = 15.0,
+        ishaAngle = 15.0,
+        aladhanMethodId = 2
+    ),
+    SINGAPORE(
+        id = "SINGAPORE",
+        displayName = "MUIS (Singapore, Malaysia, Indonesia)",
+        displayNameAr = "سنغافورة وماليزيا وإندونيسيا",
+        displayNameUz = "Singapur, Malayziya, Indoneziya",
+        fajrAngle = 20.0,
+        ishaAngle = 18.0,
+        aladhanMethodId = 11
+    ),
+    MOONSIGHTING(
+        id = "MOONSIGHTING",
+        displayName = "Moonsighting Committee Worldwide",
+        displayNameAr = "لجنة تحري الهلال العالمية",
+        displayNameUz = "Moonsighting qo'mitasi",
+        fajrAngle = 18.0,
+        ishaAngle = 18.0,
+        aladhanMethodId = 15
+    );
+
+    fun localizedName(language: AppLanguage): String =
+        language.pick(displayNameAr, displayName, displayNameUz)
 
     companion object {
-        fun fromId(id: String): CalculationMethod =
+        fun fromId(id: String?): CalculationMethod =
             entries.firstOrNull { it.id == id } ?: MWL
     }
 }
@@ -29,7 +188,27 @@ data class CityPreset(
     val country: String,
     val latitude: Double,
     val longitude: Double,
-    val defaultMethod: CalculationMethod
+    val defaultMethod: CalculationMethod,
+    val timeZoneId: String,
+    val defaultAsrSchool: AsrSchool = AsrSchool.STANDARD
+)
+
+data class RegionPrayerDefaults(
+    val method: CalculationMethod,
+    val asrSchool: AsrSchool,
+    val fallbackTimeZoneId: String? = null
+)
+
+data class VerifiedPrayerTimings(
+    val dateKey: String,
+    val imsakMin: Int,
+    val fajrMin: Int,
+    val sunriseMin: Int,
+    val dhuhrMin: Int,
+    val asrMin: Int,
+    val maghribMin: Int,
+    val ishaMin: Int,
+    val timeZoneId: String
 )
 
 data class PrayerTimeEntry(
@@ -60,7 +239,9 @@ data class DailyPrayerSchedule(
     val qiblaBearingDegrees: Double,
     val distanceToKaabaKm: Int,
     val nightMidnightMinutes: Int = 0,
-    val lastThirdQiyamMinutes: Int = 0
+    val lastThirdQiyamMinutes: Int = 0,
+    val timeZoneId: String = TimeZone.getDefault().id,
+    val isOnlineVerified: Boolean = false
 )
 
 data class MosquePlace(
@@ -85,21 +266,105 @@ object PrayerTimesEngine {
     private const val KAABA_LNG = 39.826206
 
     val cityPresets: List<CityPreset> = listOf(
-        CityPreset("Makkah", "Saudi Arabia", 21.4225, 39.8262, CalculationMethod.UMM_AL_QURA),
-        CityPreset("Madinah", "Saudi Arabia", 24.4672, 39.6112, CalculationMethod.UMM_AL_QURA),
-        CityPreset("Tashkent", "Uzbekistan", 41.2995, 69.2401, CalculationMethod.MWL),
-        CityPreset("Samarkand", "Uzbekistan", 39.6542, 66.9597, CalculationMethod.MWL),
-        CityPreset("Istanbul", "Türkiye", 41.0082, 28.9784, CalculationMethod.MWL),
-        CityPreset("Cairo", "Egypt", 30.0444, 31.2357, CalculationMethod.EGYPTIAN),
-        CityPreset("Dubai", "UAE", 25.2048, 55.2708, CalculationMethod.UMM_AL_QURA),
-        CityPreset("London", "United Kingdom", 51.5074, -0.1278, CalculationMethod.MWL),
-        CityPreset("New York", "United States", 40.7128, -74.0060, CalculationMethod.ISNA),
-        CityPreset("Los Angeles", "United States", 34.0522, -118.2437, CalculationMethod.ISNA),
-        CityPreset("Karachi", "Pakistan", 24.8607, 67.0011, CalculationMethod.KARACHI),
-        CityPreset("Jakarta", "Indonesia", -6.2088, 106.8456, CalculationMethod.MWL),
-        CityPreset("Kuala Lumpur", "Malaysia", 3.1390, 101.6869, CalculationMethod.MWL),
-        CityPreset("Toronto", "Canada", 43.6532, -79.3832, CalculationMethod.ISNA)
+        CityPreset("Makkah", "Saudi Arabia", 21.4225, 39.8262, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
+        CityPreset("Madinah", "Saudi Arabia", 24.4672, 39.6112, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
+        CityPreset("Riyadh", "Saudi Arabia", 24.7136, 46.6753, CalculationMethod.UMM_AL_QURA, "Asia/Riyadh"),
+        CityPreset("Damascus", "Syria", 33.5138, 36.2765, CalculationMethod.EGYPTIAN, "Asia/Damascus"),
+        CityPreset("Aleppo", "Syria", 36.2021, 37.1343, CalculationMethod.EGYPTIAN, "Asia/Damascus"),
+        CityPreset("Amman", "Jordan", 31.9539, 35.9106, CalculationMethod.MWL, "Asia/Amman"),
+        CityPreset("Baghdad", "Iraq", 33.3152, 44.3661, CalculationMethod.EGYPTIAN, "Asia/Baghdad"),
+        CityPreset("Cairo", "Egypt", 30.0444, 31.2357, CalculationMethod.EGYPTIAN, "Africa/Cairo"),
+        CityPreset("Dubai", "UAE", 25.2048, 55.2708, CalculationMethod.UAE, "Asia/Dubai"),
+        CityPreset("Doha", "Qatar", 25.2854, 51.5310, CalculationMethod.QATAR, "Asia/Qatar"),
+        CityPreset("Kuwait City", "Kuwait", 29.3759, 47.9774, CalculationMethod.KUWAIT, "Asia/Kuwait"),
+        CityPreset("Tashkent", "Uzbekistan", 41.2995, 69.2401, CalculationMethod.KARACHI, "Asia/Tashkent", AsrSchool.HANAFI),
+        CityPreset("Samarkand", "Uzbekistan", 39.6542, 66.9597, CalculationMethod.KARACHI, "Asia/Samarkand", AsrSchool.HANAFI),
+        CityPreset("Istanbul", "Türkiye", 41.0082, 28.9784, CalculationMethod.DIYANET, "Europe/Istanbul"),
+        CityPreset("Ankara", "Türkiye", 39.9334, 32.8597, CalculationMethod.DIYANET, "Europe/Istanbul"),
+        CityPreset("Karachi", "Pakistan", 24.8607, 67.0011, CalculationMethod.KARACHI, "Asia/Karachi", AsrSchool.HANAFI),
+        CityPreset("Jakarta", "Indonesia", -6.2088, 106.8456, CalculationMethod.SINGAPORE, "Asia/Jakarta"),
+        CityPreset("Kuala Lumpur", "Malaysia", 3.1390, 101.6869, CalculationMethod.SINGAPORE, "Asia/Kuala_Lumpur"),
+        CityPreset("London", "United Kingdom", 51.5074, -0.1278, CalculationMethod.MWL, "Europe/London"),
+        CityPreset("Berlin", "Germany", 52.5200, 13.4050, CalculationMethod.MWL, "Europe/Berlin"),
+        CityPreset("Paris", "France", 48.8566, 2.3522, CalculationMethod.MWL, "Europe/Paris"),
+        CityPreset("New York", "United States", 40.7128, -74.0060, CalculationMethod.ISNA, "America/New_York"),
+        CityPreset("Los Angeles", "United States", 34.0522, -118.2437, CalculationMethod.ISNA, "America/Los_Angeles"),
+        CityPreset("Toronto", "Canada", 43.6532, -79.3832, CalculationMethod.ISNA, "America/Toronto")
     )
+
+    fun suggestRegionDefaults(countryCode: String): RegionPrayerDefaults {
+        return when (countryCode.trim().uppercase()) {
+            "SA", "YE", "OM" -> RegionPrayerDefaults(CalculationMethod.UMM_AL_QURA, AsrSchool.STANDARD, "Asia/Riyadh")
+            "BH" -> RegionPrayerDefaults(CalculationMethod.UMM_AL_QURA, AsrSchool.STANDARD, "Asia/Bahrain")
+            "AE" -> RegionPrayerDefaults(CalculationMethod.UAE, AsrSchool.STANDARD, "Asia/Dubai")
+            "KW" -> RegionPrayerDefaults(CalculationMethod.KUWAIT, AsrSchool.STANDARD, "Asia/Kuwait")
+            "QA" -> RegionPrayerDefaults(CalculationMethod.QATAR, AsrSchool.STANDARD, "Asia/Qatar")
+            "SY" -> RegionPrayerDefaults(CalculationMethod.EGYPTIAN, AsrSchool.STANDARD, "Asia/Damascus")
+            "EG" -> RegionPrayerDefaults(CalculationMethod.EGYPTIAN, AsrSchool.STANDARD, "Africa/Cairo")
+            "LB" -> RegionPrayerDefaults(CalculationMethod.EGYPTIAN, AsrSchool.STANDARD, "Asia/Beirut")
+            "JO" -> RegionPrayerDefaults(CalculationMethod.MWL, AsrSchool.STANDARD, "Asia/Amman")
+            "PS" -> RegionPrayerDefaults(CalculationMethod.EGYPTIAN, AsrSchool.STANDARD, "Asia/Hebron")
+            "IQ" -> RegionPrayerDefaults(CalculationMethod.EGYPTIAN, AsrSchool.STANDARD, "Asia/Baghdad")
+            "SD" -> RegionPrayerDefaults(CalculationMethod.EGYPTIAN, AsrSchool.STANDARD, "Africa/Khartoum")
+            "LY" -> RegionPrayerDefaults(CalculationMethod.EGYPTIAN, AsrSchool.STANDARD, "Africa/Tripoli")
+            "TR" -> RegionPrayerDefaults(CalculationMethod.DIYANET, AsrSchool.STANDARD, "Europe/Istanbul")
+            "UZ" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Tashkent")
+            "KZ" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Almaty")
+            "KG" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Bishkek")
+            "TJ" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Dushanbe")
+            "TM" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Ashgabat")
+            "PK" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Karachi")
+            "IN" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Kolkata")
+            "BD" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Dhaka")
+            "AF" -> RegionPrayerDefaults(CalculationMethod.KARACHI, AsrSchool.HANAFI, "Asia/Kabul")
+            "MY" -> RegionPrayerDefaults(CalculationMethod.SINGAPORE, AsrSchool.STANDARD, "Asia/Kuala_Lumpur")
+            "SG" -> RegionPrayerDefaults(CalculationMethod.SINGAPORE, AsrSchool.STANDARD, "Asia/Singapore")
+            "ID" -> RegionPrayerDefaults(CalculationMethod.SINGAPORE, AsrSchool.STANDARD, "Asia/Jakarta")
+            "US", "CA" -> RegionPrayerDefaults(CalculationMethod.ISNA, AsrSchool.STANDARD, null)
+            "GB" -> RegionPrayerDefaults(CalculationMethod.MWL, AsrSchool.STANDARD, "Europe/London")
+            "DE" -> RegionPrayerDefaults(CalculationMethod.MWL, AsrSchool.STANDARD, "Europe/Berlin")
+            "FR" -> RegionPrayerDefaults(CalculationMethod.MWL, AsrSchool.STANDARD, "Europe/Paris")
+            else -> RegionPrayerDefaults(CalculationMethod.MWL, AsrSchool.STANDARD, null)
+        }
+    }
+
+    fun resolveTimeZone(
+        prayerTimeZoneId: String = "",
+        city: String = "",
+        latitude: Double = 21.4225,
+        longitude: Double = 39.8262
+    ): TimeZone {
+        val cleanId = prayerTimeZoneId.trim()
+        if (cleanId.isNotBlank()) {
+            val candidate = TimeZone.getTimeZone(cleanId)
+            val isSilentGmtFallback = candidate.id == "GMT" &&
+                !cleanId.equals("GMT", ignoreCase = true) &&
+                !cleanId.equals("UTC", ignoreCase = true) &&
+                !cleanId.startsWith("GMT", ignoreCase = true)
+            if (!isSilentGmtFallback) return candidate
+        }
+
+        val cleanCity = city.trim()
+        val matchedPreset = cityPresets.firstOrNull { preset ->
+            cleanCity.equals(preset.name, ignoreCase = true) ||
+                cleanCity.startsWith("${preset.name},", ignoreCase = true) ||
+                (abs(preset.latitude - latitude) <= 0.35 && abs(preset.longitude - longitude) <= 0.35)
+        }
+        if (matchedPreset != null) {
+            return TimeZone.getTimeZone(matchedPreset.timeZoneId)
+        }
+
+        return TimeZone.getDefault()
+    }
+
+    fun formatTimeZoneOffsetBadge(tz: TimeZone, atMillis: Long = System.currentTimeMillis()): String {
+        val offsetMin = tz.getOffset(atMillis) / 60_000
+        val sign = if (offsetMin >= 0) "+" else "-"
+        val absMin = abs(offsetMin)
+        val h = absMin / 60
+        val m = absMin % 60
+        return if (m == 0) "UTC$sign$h" else String.format("UTC%s%d:%02d", sign, h, m)
+    }
 
     fun computeQiblaBearing(latitude: Double, longitude: Double): Double {
         val lat1 = Math.toRadians(latitude)
@@ -129,50 +394,135 @@ object PrayerTimesEngine {
         longitude: Double,
         method: CalculationMethod,
         travelerMode: Boolean = false,
-        manualOffsetsMin: Map<String, Int> = emptyMap()
+        manualOffsetsMin: Map<String, Int> = emptyMap(),
+        asrSchool: AsrSchool = AsrSchool.STANDARD,
+        prayerTimeZoneId: String = "",
+        city: String = "",
+        verifiedTimings: VerifiedPrayerTimings? = null
     ): DailyPrayerSchedule {
-        val year = calendar.get(Calendar.YEAR)
-        val month = calendar.get(Calendar.MONTH) + 1
-        val day = calendar.get(Calendar.DAY_OF_MONTH)
-        val tzOffsetHours = TimeZone.getDefault().getOffset(calendar.timeInMillis) / 3600000.0
+        val activeTz = resolveTimeZone(
+            prayerTimeZoneId = verifiedTimings?.timeZoneId?.takeIf { it.isNotBlank() } ?: prayerTimeZoneId,
+            city = city,
+            latitude = latitude,
+            longitude = longitude
+        )
 
-        val jd = julianDate(year, month, day) - longitude / (15.0 * 24.0)
-        val d = jd - 2451545.0
+        val localCal = (calendar.clone() as Calendar).apply {
+            timeZone = activeTz
+        }
+        val year = localCal.get(Calendar.YEAR)
+        val month = localCal.get(Calendar.MONTH) + 1
+        val day = localCal.get(Calendar.DAY_OF_MONTH)
+        val tzOffsetHours = activeTz.getOffset(localCal.timeInMillis) / 3600000.0
 
-        val g = fixAngle(357.529 + 0.98560028 * d)
-        val q = fixAngle(280.459 + 0.98564736 * d)
-        val l = fixAngle(q + 1.915 * dsin(g) + 0.020 * dsin(2 * g))
-        val e = 23.439 - 0.00000036 * d
+        val baseFajrMin: Int
+        val baseSunriseMin: Int
+        val baseDhuhrMin: Int
+        val baseAsrMin: Int
+        val baseMaghribMin: Int
+        val baseIshaMin: Int
+        val baseImsakMin: Int
+        val usedOnlineVerified: Boolean
 
-        val ra = darctan2(dcos(e) * dsin(l), dcos(l)) / 15.0
-        val eqt = q / 15.0 - fixHour(ra)
-        val decl = darcsin(dsin(e) * dsin(l))
-
-        val noon = fixHour(12.0 + tzOffsetHours - longitude / 15.0 - eqt)
-
-        val sunriseDiff = sunAngleHourDiff(0.833, latitude, decl)
-        val fajrDiff = sunAngleHourDiff(method.fajrAngle, latitude, decl)
-        val asrDiff = asrAngleHourDiff(1.0, latitude, decl)
-        val maghribDiff = sunriseDiff
-
-        val fajrHours = (noon - fajrDiff)
-        val sunriseHours = (noon - sunriseDiff)
-        val dhuhrHours = noon + 0.02
-        val asrHours = (noon + asrDiff)
-        val maghribHours = (noon + maghribDiff)
-        val ishaHours = if (method.ishaIntervalMin != null) {
-            maghribHours + method.ishaIntervalMin / 60.0
+        if (verifiedTimings != null) {
+            baseImsakMin = verifiedTimings.imsakMin
+            baseFajrMin = verifiedTimings.fajrMin
+            baseSunriseMin = verifiedTimings.sunriseMin
+            baseDhuhrMin = verifiedTimings.dhuhrMin
+            baseAsrMin = verifiedTimings.asrMin
+            baseMaghribMin = verifiedTimings.maghribMin
+            baseIshaMin = verifiedTimings.ishaMin
+            usedOnlineVerified = true
         } else {
-            noon + sunAngleHourDiff(method.ishaAngle, latitude, decl)
+            // 2-Pass Jean Meeus / PrayTimes Astronomical Calculation
+            val jdZeroUtc = julianDate(year, month, day)
+            val jdInitial = jdZeroUtc + 0.5 - longitude / 360.0
+            val solar0 = solarPosition(jdInitial)
+            val noon0 = fixHour(12.0 + tzOffsetHours - longitude / 15.0 - solar0.equationOfTimeHours)
+
+            val sunriseDiff0 = sunAngleHourDiff(0.8333, latitude, solar0.declinationDeg) ?: 6.0
+            val fajrDiff0 = sunAngleHourDiff(method.fajrAngle, latitude, solar0.declinationDeg) ?: (sunriseDiff0 + 1.5)
+            val asrDiff0 = asrAngleHourDiff(asrSchool.shadowFactor, latitude, solar0.declinationDeg) ?: 3.5
+            val ishaDiff0 = if (method.ishaIntervalMin != null) {
+                sunriseDiff0 + method.ishaIntervalMin / 60.0
+            } else {
+                sunAngleHourDiff(method.ishaAngle, latitude, solar0.declinationDeg) ?: (sunriseDiff0 + 1.5)
+            }
+
+            // Pass 2: Evaluate Sun position at each prayer's specific time of day
+            fun refinePrayerSolar(approxLocalHour: Double): Pair<Double, Double> {
+                val jdExact = jdZeroUtc + (approxLocalHour - tzOffsetHours) / 24.0
+                val solar = solarPosition(jdExact)
+                val refinedNoon = fixHour(12.0 + tzOffsetHours - longitude / 15.0 - solar.equationOfTimeHours)
+                return refinedNoon to solar.declinationDeg
+            }
+
+            val (noonSunrise, declSunrise) = refinePrayerSolar(noon0 - sunriseDiff0)
+            val sunriseHours = noonSunrise - (sunAngleHourDiff(0.8333, latitude, declSunrise) ?: sunriseDiff0)
+
+            val (noonMaghrib, declMaghrib) = refinePrayerSolar(noon0 + sunriseDiff0)
+            val maghribHours = noonMaghrib + (sunAngleHourDiff(0.8333, latitude, declMaghrib) ?: sunriseDiff0)
+
+            val (noonDhuhr, _) = refinePrayerSolar(noon0)
+            val dhuhrMarginHours = if (method.methodOffsetsMin.containsKey("dhuhr")) 0.0 else (1.0 / 60.0)
+            val dhuhrHours = noonDhuhr + dhuhrMarginHours
+
+            val (noonAsr, declAsr) = refinePrayerSolar(noon0 + asrDiff0)
+            val asrDiffRefined = asrAngleHourDiff(asrSchool.shadowFactor, latitude, declAsr) ?: asrDiff0
+            val asrHours = noonAsr + asrDiffRefined
+
+            // Night duration from sunset to sunrise (used for high-latitude adjustment if needed)
+            val nightHours = ((sunriseHours - maghribHours) + 24.0) % 24.0
+
+            val (noonFajr, declFajr) = refinePrayerSolar(noon0 - fajrDiff0)
+            val fajrDiffRefined = sunAngleHourDiff(method.fajrAngle, latitude, declFajr)
+            val fajrHours = if (fajrDiffRefined != null) {
+                noonFajr - fajrDiffRefined
+            } else {
+                // High-latitude Angle-Based Rule
+                sunriseHours - (method.fajrAngle / 60.0) * nightHours
+            }
+
+            val ishaInterval = if (method == CalculationMethod.UMM_AL_QURA) {
+                val hijri = runCatching { HijriCalendarEngine.gregorianToHijri(localCal, 0) }.getOrNull()
+                if (hijri?.month == 9) 120 else 90
+            } else {
+                method.ishaIntervalMin
+            }
+
+            val ishaHours = if (ishaInterval != null) {
+                maghribHours + ishaInterval / 60.0
+            } else {
+                val (noonIsha, declIsha) = refinePrayerSolar(noon0 + ishaDiff0)
+                val ishaDiffRefined = sunAngleHourDiff(method.ishaAngle, latitude, declIsha)
+                if (ishaDiffRefined != null) {
+                    noonIsha + ishaDiffRefined
+                } else {
+                    maghribHours + (method.ishaAngle / 60.0) * nightHours
+                }
+            }
+
+            baseFajrMin = applyOffset(hoursToMinutes(fajrHours), method.methodOffsetsMin["fajr"] ?: 0)
+            baseImsakMin = (baseFajrMin - 10 + 1440) % 1440
+            baseSunriseMin = applyOffset(hoursToMinutes(sunriseHours), method.methodOffsetsMin["sunrise"] ?: 0)
+            baseDhuhrMin = applyOffset(hoursToMinutes(dhuhrHours), method.methodOffsetsMin["dhuhr"] ?: 0)
+            baseAsrMin = applyOffset(hoursToMinutes(asrHours), method.methodOffsetsMin["asr"] ?: 0)
+            baseMaghribMin = applyOffset(hoursToMinutes(maghribHours), method.methodOffsetsMin["maghrib"] ?: 0)
+            baseIshaMin = applyOffset(hoursToMinutes(ishaHours), method.methodOffsetsMin["isha"] ?: 0)
+            usedOnlineVerified = false
         }
 
-        val fajrMin = applyOffset(hoursToMinutes(fajrHours), manualOffsetsMin["fajr"] ?: 0)
-        val imsakMin = (fajrMin - 10 + 1440) % 1440
-        val sunriseMin = applyOffset(hoursToMinutes(sunriseHours), 0)
-        val dhuhrMin = applyOffset(hoursToMinutes(dhuhrHours), manualOffsetsMin["dhuhr"] ?: 0)
-        val asrMin = applyOffset(hoursToMinutes(asrHours), manualOffsetsMin["asr"] ?: 0)
-        val maghribMin = applyOffset(hoursToMinutes(maghribHours), manualOffsetsMin["maghrib"] ?: 0)
-        val ishaMin = applyOffset(hoursToMinutes(ishaHours), manualOffsetsMin["isha"] ?: 0)
+        val fajrMin = applyOffset(baseFajrMin, manualOffsetsMin["fajr"] ?: 0)
+        val imsakMin = if (verifiedTimings != null) {
+            applyOffset(baseImsakMin, manualOffsetsMin["fajr"] ?: 0)
+        } else {
+            (fajrMin - 10 + 1440) % 1440
+        }
+        val sunriseMin = baseSunriseMin
+        val dhuhrMin = applyOffset(baseDhuhrMin, manualOffsetsMin["dhuhr"] ?: 0)
+        val asrMin = applyOffset(baseAsrMin, manualOffsetsMin["asr"] ?: 0)
+        val maghribMin = applyOffset(baseMaghribMin, manualOffsetsMin["maghrib"] ?: 0)
+        val ishaMin = applyOffset(baseIshaMin, manualOffsetsMin["isha"] ?: 0)
 
         val nightDuration = ((fajrMin - maghribMin) + 1440) % 1440
         val midnightMin = (maghribMin + nightDuration / 2) % 1440
@@ -261,7 +611,9 @@ object PrayerTimesEngine {
             qiblaBearingDegrees = computeQiblaBearing(latitude, longitude),
             distanceToKaabaKm = computeDistanceToKaabaKm(latitude, longitude),
             nightMidnightMinutes = midnightMin,
-            lastThirdQiyamMinutes = lastThirdMin
+            lastThirdQiyamMinutes = lastThirdMin,
+            timeZoneId = activeTz.id,
+            isOnlineVerified = usedOnlineVerified
         )
     }
 
@@ -312,6 +664,24 @@ object PrayerTimesEngine {
         )
     }
 
+    private data class SolarCoordinates(
+        val declinationDeg: Double,
+        val equationOfTimeHours: Double
+    )
+
+    private fun solarPosition(jd: Double): SolarCoordinates {
+        val d = jd - 2451545.0
+        val g = fixAngle(357.529 + 0.98560028 * d)
+        val q = fixAngle(280.459 + 0.98564736 * d)
+        val l = fixAngle(q + 1.915 * dsin(g) + 0.020 * dsin(2.0 * g))
+        val e = 23.439 - 0.00000036 * d
+        val raHours = darctan2(dcos(e) * dsin(l), dcos(l)) / 15.0
+        val rawEqt = q / 15.0 - fixHour(raHours)
+        val eqt = ((rawEqt + 12.0) % 24.0 + 24.0) % 24.0 - 12.0
+        val decl = darcsin(dsin(e) * dsin(l))
+        return SolarCoordinates(declinationDeg = decl, equationOfTimeHours = eqt)
+    }
+
     private fun applyOffset(minutes: Int, offset: Int): Int = ((minutes + offset) % 1440 + 1440) % 1440
 
     private fun hoursToMinutes(hours: Double): Int {
@@ -344,17 +714,23 @@ object PrayerTimesEngine {
         return floor(365.25 * (y + 4716)) + floor(30.6001 * (m + 1)) + day + b - 1524.5
     }
 
-    private fun sunAngleHourDiff(angle: Double, lat: Double, decl: Double): Double {
-        val cosH = (-dsin(angle) - dsin(lat) * dsin(decl)) / (dcos(lat) * dcos(decl))
-        val clamped = cosH.coerceIn(-0.999, 0.999)
-        return darccos(clamped) / 15.0
+    // Depression angle below the horizon (positive degrees)
+    private fun sunAngleHourDiff(depressionDeg: Double, lat: Double, decl: Double): Double? {
+        val denom = dcos(lat) * dcos(decl)
+        if (abs(denom) < 1e-9) return null
+        val cosH = (-dsin(depressionDeg) - dsin(lat) * dsin(decl)) / denom
+        if (cosH < -1.0 || cosH > 1.0) return null
+        return darccos(cosH) / 15.0
     }
 
-    private fun asrAngleHourDiff(factor: Double, lat: Double, decl: Double): Double {
-        val angle = -darccot(factor + dtan(abs(lat - decl)))
-        val cosH = (dsin(angle) - dsin(lat) * dsin(decl)) / (dcos(lat) * dcos(decl))
-        val clamped = cosH.coerceIn(-0.999, 0.999)
-        return darccos(clamped) / 15.0
+    // Sun altitude angle above the horizon for Asr shadow factor (1x Standard, 2x Hanafi)
+    private fun asrAngleHourDiff(factor: Double, lat: Double, decl: Double): Double? {
+        val denom = dcos(lat) * dcos(decl)
+        if (abs(denom) < 1e-9) return null
+        val altitudeAboveHorizon = darccot(factor + dtan(abs(lat - decl)))
+        val cosH = (dsin(altitudeAboveHorizon) - dsin(lat) * dsin(decl)) / denom
+        if (cosH < -1.0 || cosH > 1.0) return null
+        return darccos(cosH) / 15.0
     }
 
     private fun dsin(d: Double) = sin(Math.toRadians(d))

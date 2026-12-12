@@ -76,6 +76,8 @@ data class UserSettingsDoc(
     ),
     val customAdhanName: String = "",
     val calculationMethod: String = "MWL",
+    val asrSchool: String = "STANDARD",
+    val prayerTimeZoneId: String = "",
     val city: String = "Makkah",
     val latitude: Double = 21.4225,
     val longitude: Double = 39.8262,

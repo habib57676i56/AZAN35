@@ -19,6 +19,7 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.formatNumerals
 import com.example.data.firebase.AppOperationsConfig
 import com.example.data.firebase.UserSettingsDoc
+import com.example.domain.AsrSchool
 import com.example.domain.CalculationMethod
 import com.example.domain.HijriCalendarEngine
 import com.example.domain.PrayerTimesEngine
@@ -32,6 +33,8 @@ object PrayerStatusNotificationManager {
     private const val KEY_LAT = "lat"
     private const val KEY_LNG = "lng"
     private const val KEY_METHOD = "method"
+    private const val KEY_ASR_SCHOOL = "asr_school"
+    private const val KEY_TIMEZONE_ID = "timezone_id"
     private const val KEY_TRAVELER = "traveler"
     private const val KEY_INDIC = "indic"
 
@@ -80,6 +83,8 @@ object PrayerStatusNotificationManager {
             .putFloat(KEY_LAT, settings.latitude.toFloat())
             .putFloat(KEY_LNG, settings.longitude.toFloat())
             .putString(KEY_METHOD, settings.calculationMethod)
+            .putString(KEY_ASR_SCHOOL, settings.asrSchool)
+            .putString(KEY_TIMEZONE_ID, settings.prayerTimeZoneId)
             .putBoolean(KEY_TRAVELER, settings.travelerMode)
             .putBoolean(KEY_INDIC, useIndic)
             .apply()
@@ -90,15 +95,17 @@ object PrayerStatusNotificationManager {
             return
         }
         showOrUpdateNow(
-            appCtx,
-            settings.latitude,
-            settings.longitude,
-            settings.city,
-            settings.calculationMethod,
-            settings.travelerMode,
-            offsets,
-            language,
-            useIndic
+            context = appCtx,
+            latitude = settings.latitude,
+            longitude = settings.longitude,
+            city = settings.city,
+            methodId = settings.calculationMethod,
+            asrSchoolId = settings.asrSchool,
+            prayerTimeZoneId = settings.prayerTimeZoneId,
+            travelerMode = settings.travelerMode,
+            offsets = offsets,
+            language = language,
+            useIndic = useIndic
         )
         scheduleNextRefresh(appCtx)
     }
@@ -115,9 +122,12 @@ object PrayerStatusNotificationManager {
         val lat = prefs.getFloat(KEY_LAT, 21.4225f).toDouble()
         val lng = prefs.getFloat(KEY_LNG, 39.8262f).toDouble()
         val method = prefs.getString(KEY_METHOD, "MWL") ?: "MWL"
+        val asrSchool = prefs.getString(KEY_ASR_SCHOOL, "STANDARD") ?: "STANDARD"
+        val tzId = prefs.getString(KEY_TIMEZONE_ID, "") ?: ""
         val traveler = prefs.getBoolean(KEY_TRAVELER, false)
         val indic = prefs.getBoolean(KEY_INDIC, lang.isArabicUi)
-        showOrUpdateNow(appCtx, lat, lng, city, method, traveler, emptyMap(), lang, indic)
+        val offsets = AladhanPrayerTimesClient.loadManualOffsets(appCtx)
+        showOrUpdateNow(appCtx, lat, lng, city, method, asrSchool, tzId, traveler, offsets, lang, indic)
         scheduleNextRefresh(appCtx)
     }
 
@@ -127,6 +137,8 @@ object PrayerStatusNotificationManager {
         longitude: Double,
         city: String,
         methodId: String,
+        asrSchoolId: String,
+        prayerTimeZoneId: String,
         travelerMode: Boolean,
         offsets: Map<String, Int>,
         language: AppLanguage,
@@ -139,14 +151,29 @@ object PrayerStatusNotificationManager {
         }
 
         createChannel(context, language)
-        val now = Calendar.getInstance()
+        val method = CalculationMethod.fromId(methodId)
+        val school = AsrSchool.fromId(asrSchoolId)
+        val activeTz = PrayerTimesEngine.resolveTimeZone(prayerTimeZoneId, city, latitude, longitude)
+        val now = Calendar.getInstance(activeTz)
+        val verified = AladhanPrayerTimesClient.getCachedTimings(
+            context = context,
+            calendar = now,
+            latitude = latitude,
+            longitude = longitude,
+            method = method,
+            asrSchool = school
+        )
         val schedule = PrayerTimesEngine.calculateForDate(
             calendar = now,
             latitude = latitude,
             longitude = longitude,
-            method = CalculationMethod.fromId(methodId),
+            method = method,
             travelerMode = travelerMode,
-            manualOffsetsMin = offsets
+            manualOffsetsMin = offsets,
+            asrSchool = school,
+            prayerTimeZoneId = prayerTimeZoneId,
+            city = city,
+            verifiedTimings = verified
         )
         val hijri = HijriCalendarEngine.gregorianToHijri(now)
         val indicUi = useIndic && language.isArabicUi

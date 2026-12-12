@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.core.hardware.AladhanPrayerTimesClient
 import com.example.core.hardware.LocationAndMosqueLocator
 import com.example.core.i18n.AppLanguage
 import com.example.data.firebase.AdhanAlertMode
@@ -28,6 +29,7 @@ import com.example.data.local.ReciterEntity
 import com.example.data.quran.MushafRepository
 import com.example.data.quran.QuranSearchHit
 import com.example.domain.AdhkarAndAdhanCatalog
+import com.example.domain.AsrSchool
 import com.example.domain.CalculationMethod
 import com.example.domain.CityPreset
 import com.example.domain.DailyPrayerSchedule
@@ -67,14 +69,21 @@ class MihrabViewModel(
     private val initialDisplayName: String
 ) : ViewModel() {
 
-    private val uiPrefs = appContext.applicationContext
+    private val appCtx = appContext.applicationContext
+
+    private val uiPrefs = appCtx
         .getSharedPreferences("mihrab_ui_prefs", Context.MODE_PRIVATE)
 
     private val _statusMessage = MutableStateFlow<String?>(null)
     val statusMessage: StateFlow<String?> = _statusMessage.asStateFlow()
 
-    private val _manualOffsets = MutableStateFlow<Map<String, Int>>(emptyMap())
+    private val _manualOffsets = MutableStateFlow(AladhanPrayerTimesClient.loadManualOffsets(appCtx))
     val manualOffsets: StateFlow<Map<String, Int>> = _manualOffsets.asStateFlow()
+
+    val prayerPrecisionVersion: StateFlow<Int> = AladhanPrayerTimesClient.cacheVersion
+
+    private val _isSyncingPrayerTimes = MutableStateFlow(false)
+    val isSyncingPrayerTimes: StateFlow<Boolean> = _isSyncingPrayerTimes.asStateFlow()
 
     private val _useIndicNumerals = MutableStateFlow(
         uiPrefs.getBoolean("use_indic_numerals", true)
@@ -113,7 +122,9 @@ class MihrabViewModel(
     private var savePositionJob: Job? = null
     private var searchJob: Job? = null
     private var mosqueFetchJob: Job? = null
+    private var prayerSyncJob: Job? = null
     private var lastMosqueQueryKey: String? = null
+    private var lastPrayerSyncKey: String? = null
 
     init {
         viewModelScope.launch {
@@ -330,14 +341,81 @@ class MihrabViewModel(
 
     fun computeSchedule(settings: UserSettingsDoc?, offsets: Map<String, Int>): DailyPrayerSchedule {
         val s = settings ?: UserSettingsDoc()
-        return PrayerTimesEngine.calculateForDate(
-            calendar = Calendar.getInstance(),
+        val method = CalculationMethod.fromId(s.calculationMethod)
+        val school = AsrSchool.fromId(s.asrSchool)
+        val activeTz = PrayerTimesEngine.resolveTimeZone(
+            prayerTimeZoneId = s.prayerTimeZoneId,
+            city = s.city,
+            latitude = s.latitude,
+            longitude = s.longitude
+        )
+        val nowCal = Calendar.getInstance(activeTz)
+        val verified = AladhanPrayerTimesClient.getCachedTimings(
+            context = appCtx,
+            calendar = nowCal,
             latitude = s.latitude,
             longitude = s.longitude,
-            method = CalculationMethod.fromId(s.calculationMethod),
-            travelerMode = s.travelerMode,
-            manualOffsetsMin = offsets
+            method = method,
+            asrSchool = school
         )
+        return PrayerTimesEngine.calculateForDate(
+            calendar = nowCal,
+            latitude = s.latitude,
+            longitude = s.longitude,
+            method = method,
+            travelerMode = s.travelerMode,
+            manualOffsetsMin = offsets,
+            asrSchool = school,
+            prayerTimeZoneId = s.prayerTimeZoneId,
+            city = s.city,
+            verifiedTimings = verified
+        )
+    }
+
+    fun syncOnlinePrayerTimes(settings: UserSettingsDoc, force: Boolean = false) {
+        val method = CalculationMethod.fromId(settings.calculationMethod)
+        val school = AsrSchool.fromId(settings.asrSchool)
+        val lat3 = (settings.latitude * 1000.0).toInt()
+        val lng3 = (settings.longitude * 1000.0).toInt()
+        val syncKey = "${todayDateKey()}|$lat3|$lng3|${method.id}|${school.id}"
+        if (!force && syncKey == lastPrayerSyncKey) return
+        lastPrayerSyncKey = syncKey
+
+        prayerSyncJob?.cancel()
+        prayerSyncJob = viewModelScope.launch {
+            _isSyncingPrayerTimes.value = true
+            val activeTz = PrayerTimesEngine.resolveTimeZone(
+                prayerTimeZoneId = settings.prayerTimeZoneId,
+                city = settings.city,
+                latitude = settings.latitude,
+                longitude = settings.longitude
+            )
+            val todayCal = Calendar.getInstance(activeTz)
+            val todayResult = AladhanPrayerTimesClient.fetchAndCacheForDate(
+                context = appCtx,
+                calendar = todayCal,
+                latitude = settings.latitude,
+                longitude = settings.longitude,
+                method = method,
+                asrSchool = school,
+                forceRefresh = force
+            )
+            val tomorrowCal = (todayCal.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }
+            AladhanPrayerTimesClient.fetchAndCacheForDate(
+                context = appCtx,
+                calendar = tomorrowCal,
+                latitude = settings.latitude,
+                longitude = settings.longitude,
+                method = method,
+                asrSchool = school,
+                forceRefresh = force
+            )
+            val detectedTz = todayResult?.timeZoneId?.trim().orEmpty()
+            if (detectedTz.isNotBlank() && detectedTz != settings.prayerTimeZoneId) {
+                repository.updateUserSettings(mapOf("prayerTimeZoneId" to detectedTz.take(64)))
+            }
+            _isSyncingPrayerTimes.value = false
+        }
     }
 
     fun computeHijriToday(settings: UserSettingsDoc?): HijriDate {
@@ -364,9 +442,15 @@ class MihrabViewModel(
 
     fun adjustPrayerOffset(prayerKey: String, deltaMin: Int) {
         val current = _manualOffsets.value.toMutableMap()
-        val updated = ((current[prayerKey] ?: 0) + deltaMin).coerceIn(-30, 30)
+        val updated = ((current[prayerKey] ?: 0) + deltaMin).coerceIn(-180, 180)
         current[prayerKey] = updated
         _manualOffsets.value = current
+        AladhanPrayerTimesClient.saveManualOffsets(appCtx, current)
+    }
+
+    fun resetPrayerOffsets() {
+        _manualOffsets.value = emptyMap()
+        AladhanPrayerTimesClient.saveManualOffsets(appCtx, emptyMap())
     }
 
     fun selectCityPreset(preset: CityPreset) {
@@ -375,7 +459,9 @@ class MihrabViewModel(
                 "city" to preset.name,
                 "latitude" to preset.latitude,
                 "longitude" to preset.longitude,
-                "calculationMethod" to preset.defaultMethod.id
+                "calculationMethod" to preset.defaultMethod.id,
+                "asrSchool" to preset.defaultAsrSchool.id,
+                "prayerTimeZoneId" to preset.timeZoneId
             )
         )
     }
@@ -415,19 +501,46 @@ class MihrabViewModel(
                 return@launch
             }
 
+            val regionDefaults = if (detected.countryCode.isNotBlank()) {
+                PrayerTimesEngine.suggestRegionDefaults(detected.countryCode)
+            } else null
+
+            val resolvedMethod = regionDefaults?.method?.id ?: currentSettings.calculationMethod
+            val resolvedSchool = regionDefaults?.asrSchool?.id ?: currentSettings.asrSchool
+            val resolvedTz = regionDefaults?.fallbackTimeZoneId
+                ?: PrayerTimesEngine.resolveTimeZone(
+                    prayerTimeZoneId = "",
+                    city = detected.cityLabel,
+                    latitude = detected.latitude,
+                    longitude = detected.longitude
+                ).id
+
             val updatedSettings = currentSettings.copy(
                 city = detected.cityLabel,
                 latitude = detected.latitude,
-                longitude = detected.longitude
+                longitude = detected.longitude,
+                calculationMethod = resolvedMethod,
+                asrSchool = resolvedSchool,
+                prayerTimeZoneId = resolvedTz
             )
-            updateLocationCoordinates(detected.cityLabel, detected.latitude, detected.longitude)
+            updateSettings(
+                mapOf(
+                    "city" to updatedSettings.city.trim().ifBlank { "GPS" }.take(80),
+                    "latitude" to updatedSettings.latitude.coerceIn(-90.0, 90.0),
+                    "longitude" to updatedSettings.longitude.coerceIn(-180.0, 180.0),
+                    "calculationMethod" to resolvedMethod,
+                    "asrSchool" to resolvedSchool,
+                    "prayerTimeZoneId" to resolvedTz.take(64)
+                )
+            )
+            syncOnlinePrayerTimes(updatedSettings, force = true)
             _locationNotice.value = language.pick(
-                "تم تحديد موقعك: ${detected.cityLabel} وحساب أوقات الصلاة بدقة.",
-                "Located: ${detected.cityLabel} — prayer times & Qibla updated.",
+                "تم تحديد موقعك: ${detected.cityLabel} وحساب أوقات الصلاة بدقة عالية.",
+                "Located: ${detected.cityLabel} — high-precision prayer times & Qibla updated.",
                 "Manzil aniqlandi: ${detected.cityLabel} — namoz vaqtlari va Qibla yangilandi."
             )
             _isLocatingGps.value = false
-            refreshNearbyMosques(updatedSettings, offsets, language)
+            refreshNearbyMosques(updatedSettings, offsets, language, force = true)
         }
     }
 
@@ -461,11 +574,18 @@ class MihrabViewModel(
     }
 
     fun updateLocationCoordinates(cityLabel: String, lat: Double, lng: Double) {
+        val fallbackTz = PrayerTimesEngine.resolveTimeZone(
+            prayerTimeZoneId = "",
+            city = cityLabel,
+            latitude = lat,
+            longitude = lng
+        ).id
         updateSettings(
             mapOf(
                 "city" to cityLabel.trim().ifBlank { "GPS" }.take(80),
                 "latitude" to lat.coerceIn(-90.0, 90.0),
-                "longitude" to lng.coerceIn(-180.0, 180.0)
+                "longitude" to lng.coerceIn(-180.0, 180.0),
+                "prayerTimeZoneId" to fallbackTz.take(64)
             )
         )
     }

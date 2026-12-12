@@ -23,6 +23,7 @@ import com.example.core.i18n.AppLanguage
 import com.example.core.i18n.formatNumerals
 import com.example.data.firebase.AdhanAlertMode
 import com.example.data.firebase.UserSettingsDoc
+import com.example.domain.AsrSchool
 import com.example.domain.CalculationMethod
 import com.example.domain.PrayerTimesEngine
 import kotlinx.coroutines.Dispatchers
@@ -33,6 +34,7 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.io.File
 import java.util.Calendar
+import java.util.TimeZone
 
 data class MihrabReminderSettings(
     val prayerEntryAlertsEnabled: Boolean = true,
@@ -78,6 +80,9 @@ object MihrabReminderManager {
     private const val KEY_LAT = "cached_lat"
     private const val KEY_LNG = "cached_lng"
     private const val KEY_METHOD = "cached_method"
+    private const val KEY_ASR_SCHOOL = "cached_asr_school"
+    private const val KEY_TIMEZONE_ID = "cached_timezone_id"
+    private const val KEY_CITY = "cached_city"
     private const val KEY_TRAVELER = "cached_traveler"
     private const val KEY_INDIC = "cached_indic"
     private const val KEY_ADHAN_ENABLED = "cached_adhan_enabled"
@@ -213,6 +218,9 @@ object MihrabReminderManager {
             .putFloat(KEY_LAT, settings.latitude.toFloat())
             .putFloat(KEY_LNG, settings.longitude.toFloat())
             .putString(KEY_METHOD, settings.calculationMethod)
+            .putString(KEY_ASR_SCHOOL, settings.asrSchool)
+            .putString(KEY_TIMEZONE_ID, settings.prayerTimeZoneId)
+            .putString(KEY_CITY, settings.city)
             .putBoolean(KEY_TRAVELER, settings.travelerMode)
             .putBoolean(KEY_INDIC, useIndic)
             .putBoolean(KEY_ADHAN_ENABLED, settings.adhanEnabled)
@@ -226,6 +234,9 @@ object MihrabReminderManager {
             latitude = settings.latitude,
             longitude = settings.longitude,
             methodId = settings.calculationMethod,
+            asrSchoolId = settings.asrSchool,
+            prayerTimeZoneId = settings.prayerTimeZoneId,
+            city = settings.city,
             travelerMode = settings.travelerMode,
             offsets = offsets,
             language = language,
@@ -240,9 +251,13 @@ object MihrabReminderManager {
         val lat = p.getFloat(KEY_LAT, 21.4225f).toDouble()
         val lng = p.getFloat(KEY_LNG, 39.8262f).toDouble()
         val method = p.getString(KEY_METHOD, "MWL") ?: "MWL"
+        val asrSchool = p.getString(KEY_ASR_SCHOOL, "STANDARD") ?: "STANDARD"
+        val tzId = p.getString(KEY_TIMEZONE_ID, "") ?: ""
+        val city = p.getString(KEY_CITY, "Makkah") ?: "Makkah"
         val traveler = p.getBoolean(KEY_TRAVELER, false)
         val indic = p.getBoolean(KEY_INDIC, true)
-        scheduleInternal(appCtx, lat, lng, method, traveler, emptyMap(), lang, indic)
+        val offsets = AladhanPrayerTimesClient.loadManualOffsets(appCtx)
+        scheduleInternal(appCtx, lat, lng, method, asrSchool, tzId, city, traveler, offsets, lang, indic)
     }
 
     private fun scheduleInternal(
@@ -250,6 +265,9 @@ object MihrabReminderManager {
         latitude: Double,
         longitude: Double,
         methodId: String,
+        asrSchoolId: String,
+        prayerTimeZoneId: String,
+        city: String,
         travelerMode: Boolean,
         offsets: Map<String, Int>,
         language: AppLanguage,
@@ -257,25 +275,52 @@ object MihrabReminderManager {
     ) {
         val alarmMgr = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager ?: return
         val reminderCfg = getSettings(context)
-        val now = Calendar.getInstance()
+        val method = CalculationMethod.fromId(methodId)
+        val school = AsrSchool.fromId(asrSchoolId)
+        val activeTz = PrayerTimesEngine.resolveTimeZone(prayerTimeZoneId, city, latitude, longitude)
+        val now = Calendar.getInstance(activeTz)
         val nowMs = now.timeInMillis
 
+        val todayVerified = AladhanPrayerTimesClient.getCachedTimings(
+            context = context,
+            calendar = now,
+            latitude = latitude,
+            longitude = longitude,
+            method = method,
+            asrSchool = school
+        )
         val todaySchedule = PrayerTimesEngine.calculateForDate(
             calendar = now,
             latitude = latitude,
             longitude = longitude,
-            method = CalculationMethod.fromId(methodId),
+            method = method,
             travelerMode = travelerMode,
-            manualOffsetsMin = offsets
+            manualOffsetsMin = offsets,
+            asrSchool = school,
+            prayerTimeZoneId = prayerTimeZoneId,
+            city = city,
+            verifiedTimings = todayVerified
         )
         val tomorrowCal = (now.clone() as Calendar).apply { add(Calendar.DAY_OF_MONTH, 1) }
+        val tomorrowVerified = AladhanPrayerTimesClient.getCachedTimings(
+            context = context,
+            calendar = tomorrowCal,
+            latitude = latitude,
+            longitude = longitude,
+            method = method,
+            asrSchool = school
+        )
         val tomorrowSchedule = PrayerTimesEngine.calculateForDate(
             calendar = tomorrowCal,
             latitude = latitude,
             longitude = longitude,
-            method = CalculationMethod.fromId(methodId),
+            method = method,
             travelerMode = travelerMode,
-            manualOffsetsMin = offsets
+            manualOffsetsMin = offsets,
+            asrSchool = school,
+            prayerTimeZoneId = prayerTimeZoneId,
+            city = city,
+            verifiedTimings = tomorrowVerified
         )
 
         val indicUi = useIndic && language.isArabicUi
